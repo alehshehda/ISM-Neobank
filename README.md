@@ -1,7 +1,7 @@
 # Security Incident Management and Response in a Neobank Environment
 
-[![View PDF](https://img.shields.io/badge/View-PDF-blue?style=for-the-badge&logo=adobeacrobatreader&logoColor=white)](https://alehshehda.github.io/ISM-project/ISM-project.pdf)
-[![Download PDF](https://img.shields.io/badge/Download-PDF-success?style=for-the-badge&logo=github&logoColor=white)](https://github.com/alehshehda/ISM-project/releases/download/latest/ISM-project.pdf)
+[![View PDF](https://img.shields.io/badge/View-PDF-blue?style=for-the-badge&logo=adobeacrobatreader&logoColor=white)](https://alehshehda.github.io/ISM-Neobank/ISM-Neobank.pdf)
+[![Download PDF](https://img.shields.io/badge/Download-PDF-success?style=for-the-badge&logo=github&logoColor=white)](https://github.com/alehshehda/ISM-Neobank/releases/download/latest/ISM-Neobank.pdf)
 
 Project documentation for the **Information Security Management** course (*Zarządzanie bezpieczeństwem informacji*) at Wrocław University of Science and Technology, Faculty of Information and Communication Technology (Cybersecurity).
 
@@ -45,4 +45,4 @@ logos/                                university logos
 
 ## Build
 
-The document is automatically compiled to `ISM-project.pdf` and published to GitHub Releases and GitHub Pages via the GitHub Actions CI/CD workflow (`.github/workflows/compile.yml`) on every push to `main`.
+The document is automatically compiled to `ISM-Neobank.pdf` and published to GitHub Releases and GitHub Pages via the GitHub Actions CI/CD workflow (`.github/workflows/compile.yml`) on every push to `main`.
