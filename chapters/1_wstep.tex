@@ -1,10 +1,5 @@
 \chapter{Wstęp i charakterystyka badanej organizacji}\label{ch:wstep}
 
-\section{Charakterystyka badanej organizacji}\label{sec:charakterystyka-organizacji}
-Przedmiotem analizy w niniejszej pracy jest mały neobank działający na polskim rynku usług finansowych. Organizacja posiada licencję instytucji płatniczej i świadczy usługi bankowe wyłącznie za pośrednictwem kanałów cyfrowych --- przede wszystkim aplikacji mobilnej oraz interfejsu webowego. Bank obsługuje bazę klientów liczącą około 500~000 użytkowników indywidualnych, co plasuje go w segmencie mniejszych podmiotów na rynku bankowości cyfrowej.
-
-Ze względu na stosunkowo niewielką skalę działalności organizacja dysponuje ograniczonymi zasobami kadrowymi i technologicznymi w porównaniu z~dużymi bankami komercyjnymi. Zespół odpowiedzialny za bezpieczeństwo informacji liczy kilka osób, a infrastruktura IT opiera się w~znacznym stopniu na usługach chmurowych oraz rozwiązaniach dostarczanych przez zewnętrznych dostawców. Taka struktura, typowa dla neobanków tej wielkości, sprawia, że organizacja jest szczególnie narażona na ryzyka związane z~łańcuchem dostaw oraz wymaga precyzyjnie zdefiniowanych procedur reagowania na incydenty, które uwzględniają ograniczone zasoby i~jednocześnie spełniają wymogi regulacyjne.
-
 \section{Wprowadzenie i uzasadnienie tematu}\label{sec:wprowadzenie}
 Dynamiczny rozwój usług finansowych świadczonych wyłącznie w kanałach cyfrowych sprawił, że neobanki stały się istotnym uczestnikiem rynku bankowości detalicznej \cite{specjalisci2025}. Ich model działania opiera się na aplikacji mobilnej, interfejsach API, infrastrukturze chmurowej oraz szerokiej współpracy z zewnętrznymi dostawcami usług (m.in. przetwarzanie płatności, weryfikacja tożsamości, usługi chmurowe). Taka architektura zapewnia elastyczność i szybkość wdrażania nowych funkcji, jednocześnie jednak poszerza powierzchnię ataku i uzależnia ciągłość działania od podmiotów trzecich.
 
@@ -86,6 +81,101 @@ W pracy przyjęto następujące założenia i ograniczenia:
 
 \subsection{Profil działalności i model operacyjny}\label{subsec:profil-dzialalnosci}
 
+Analizowana instytucja --- „Neobank X” --- funkcjonuje jako bank krajowy działający na rynku polskim i~podlegający nadzorowi Komisji Nadzoru Finansowego (KNF). W~przeciwieństwie do banków tradycyjnych organizacja nie utrzymuje sieci placówek stacjonarnych ani własnej sieci bankomatów, realizując model biznesowy typu \textit{digital-only}. Całość relacji z~klientem --- od zdalnej rejestracji i~weryfikacji tożsamości (KYC), przez codzienną obsługę rachunków, aż po zgłaszanie reklamacji --- odbywa się za pośrednictwem kanałów cyfrowych, przede wszystkim aplikacji mobilnej oraz interfejsów API.
+
+Bank obsługuje portfel liczący od ok. 500~tys. do 1~mln klientów indywidualnych, oferując standardowy zestaw usług bankowości detalicznej: prowadzenie rachunków bieżących i~walutowych, wydawanie i~obsługę kart płatniczych, realizację przelewów krajowych i~natychmiastowych oraz usługi wymiany walut i~płatności mobilnych. Charakterystyczną cechą działalności jest wysoka dynamika transakcyjna przy relatywnie niewielkich zespołach wewnętrznych, co wymusza wysoki stopień automatyzacji procesów operacyjnych i~obsługi klienta.
+
+Model operacyjny neobanku opiera się na trzech filarach, które bezpośrednio kształtują profil ryzyka oraz wymagania wobec procesu zarządzania incydentami:
+\begin{itemize}
+    \item \textbf{Dostępność całodobowa i~przetwarzanie w~czasie rzeczywistym} --- klienci oczekują nieprzerwanego dostępu do środków oraz natychmiastowej realizacji płatności w~trybie 24/7. Każda przerwa w~działaniu aplikacji mobilnej lub bramki płatniczej przekłada się bezpośrednio na utratę zaufania i~skutki regulacyjne, a~krótki czas rozliczania transakcji zawęża okno na wykrycie i~zablokowanie nadużyć (np. przejęcia konta).
+    \item \textbf{Ekosystem zewnętrznych dostawców (łańcuch dostaw ICT)} --- zamiast budować wszystkie komponenty we własnym zakresie, „Neobank X” korzysta z~wyspecjalizowanych podmiotów trzecich w~kluczowych obszarach: dostarczanie infrastruktury chmury publicznej, przetwarzanie transakcji kartowych, zdalna weryfikacja tożsamości (KYC), dostarczanie kodów SMS i~powiadomień push oraz integracja z~systemami płatności natychmiastowych. Powoduje to silną zależność operacyjną od zewnętrznych umów SLA oraz konieczność ścisłej koordynacji w~razie incydentów po stronie dostawcy.
+    \item \textbf{Wyspecjalizowana organizacja bezpieczeństwa} --- przy ograniczonej liczbie pracowników operacyjnych funkcje ochronne koncentrują się wokół całodobowego zespołu SOC, wspieranego przez dyrektora ds. bezpieczeństwa informacji (CISO), inspektora ochrony danych (IOD), zespół zgodności (\textit{compliance}) oraz zespół antyfraudowy. Taki podział ról umożliwia rozdzielenie monitoringu technicznego i~analizy oszustw od obowiązków prawno-regulacyjnych, wymaga jednak precyzyjnie zdefiniowanych ścieżek eskalacji i~komunikacji.
+\end{itemize}
+
 \subsection{Architektura środowiska IT i usługi bankowości mobilnej}\label{subsec:architektura-srodowiska}
 
+Środowisko informatyczne „Neobanku X” zostało zaprojektowane jako architektura natywna dla chmury (\textit{cloud-native}), zorientowana na obsługę wysokiego wolumenu żądań w~kanałach mobilnych i~interfejsach API. Ze względu na brak tradycyjnych systemów oddziałowych cała logika biznesowa i~komunikacja z~klientem koncentruje się w~kilku wyraźnie odseparowanych warstwach technologicznych:
+
+\begin{itemize}
+    \item \textbf{Warstwa kliencka (kanały dostępu)} --- podstawowym punktem styku z~użytkownikiem jest natywna aplikacja mobilna dla systemów Android i~iOS, uzupełniona o~lekki portal webowy o~ograniczonej funkcjonalności. Aplikacja mobilna realizuje silne uwierzytelnianie klienta (SCA) zgodnie z~wymogami dyrektywy PSD2, wykorzystuje powiązanie z~zaufanym urządzeniem (\textit{device binding}), biometrię oraz mechanizmy utrudniające analizę i~manipulację po stronie klienta (m.in. wiązanie certyfikatu TLS oraz detekcję urządzeń po modyfikacji typu \textit{root}/\textit{jailbreak}).
+    \item \textbf{Warstwa brzegowa i~zarządzania API} --- cały ruch przychodzący przechodzi przez warstwę ochrony brzegowej obejmującą ochronę przed atakami DDoS, zaporę aplikacji webowych (WAF) oraz bramę API (\textit{API Gateway}). Na tym poziomie weryfikowane są tokeny sesyjne i~uprawnienia w~oparciu o~centralny system zarządzania tożsamością i~dostępem (IAM), który obsługuje zarówno sesje klientów, jak i~interfejsy otwartej bankowości (PSD2).
+    \item \textbf{Warstwa aplikacyjna w~chmurze publicznej} --- logika biznesowa działa w~architekturze mikroserwisowej, w~oparciu o~kontenery i~orkiestrację w~chmurze publicznej w~układzie wielostrefowym (\textit{Multi-AZ}). Poszczególne domeny --- obsługa rachunków, przelewy, autoryzacja kart, procesy KYC oraz bramka powiadomień --- funkcjonują jako odizolowane usługi komunikujące się poprzez wewnętrzne API i~kolejki zdarzeń. Środowiska deweloperskie, testowe i~produkcyjne są rozdzielone logicznie i~sieciowo.
+    \item \textbf{Warstwa danych i~system księgowy (\textit{core banking})} --- kluczowe rejestry finansowe i~dane klientów przechowywane są w~relacyjnych bazach danych z~replikacją synchroniczną między strefami dostępności oraz regularnie tworzonymi, odizolowanymi kopiami zapasowymi. Dane w~spoczynku szyfrowane są z~wykorzystaniem chmurowego systemu zarządzania kluczami (KMS) oraz sprzętowych modułów bezpieczeństwa (HSM), chroniących klucze kryptograficzne wykorzystywane m.in. w~procesach płatniczych.
+    \item \textbf{Warstwa monitoringu, detekcji i~integracji zewnętrznych} --- wszystkie komponenty chmurowe, bramy API oraz stacje robocze pracowników przekazują zdarzenia i~dzienniki systemowe do centralnej platformy SIEM obsługiwanej przez zespół SOC 24/7. Stacje końcowe i~węzły obliczeniowe chronione są przez agentów EDR, a~strumień transakcji analizowany jest w~czasie rzeczywistym przez silnik antyfraudowy. Komunikacja z~zewnętrznymi dostawcami (procesor kart, dostawca KYC, bramki SMS/push, systemy płatności natychmiastowych) odbywa się przez dedykowane, uwierzytelniane kanały API.
+\end{itemize}
+
+Taka konstrukcja środowiska zapewnia wysoką elastyczność wdrożeń oraz skalowalność, lecz jednocześnie implikuje specyficzne wektory zagrożeń. Rozproszona komunikacja API, zależność od zewnętrznych dostawców oraz dominacja kanału mobilnego sprawiają, że głównym obszarem ryzyka stają się kampanie phishingowe i~przejęcia kont klientów (ATO), jak również ataki na infrastrukturę chmurową i~łańcuch dostaw (np. ransomware lub kompromitacja poświadczeń). Scenariusze te stanowią podstawę do opracowania playbooków operacyjnych w~rozdziale~\ref{ch:playbooki-operacyjne}.
+
 \subsection{Inwentaryzacja i klasyfikacja kluczowych zasobów}\label{subsec:kluczowe-zasoby}
+
+Skuteczne zarządzanie incydentami bezpieczeństwa wymaga jednoznacznego określenia, które zasoby organizacyjne mają kluczowe znaczenie dla ciągłości świadczenia usług płatniczych oraz ochrony danych klientów. W~przypadku instytucji finansowej podlegającej rozporządzeniu DORA oraz przepisom RODO inwentaryzacja zasobów pozwala bezpośrednio powiązać awarię lub naruszenie konkretnego komponentu z~oceną wpływu incydentu, priorytetem reakcji oraz obowiązkiem raportowania do organów nadzorczych.
+
+Dla potrzeb „Neobanku X” przyjęto dwuwymiarową klasyfikację zasobów:
+\begin{itemize}
+    \item \textbf{według krytyczności operacyjnej} --- wyróżniono zasoby \textit{krytyczne (Tier~1)}, których niedostępność lub naruszenie integralności natychmiast zatrzymuje krytyczne funkcje biznesowe (np. płatności, dostęp do aplikacji) albo zagraża środkom klientów; zasoby \textit{wysokie (Tier~2)}, wspierające działanie platformy lub detekcję zagrożeń, których krótkotrwała niedostępność nie przerywa bezpośrednio rozliczeń; oraz zasoby \textit{średnie (Tier~3)}, obejmujące narzędzia pomocnicze i~biurowe,
+    \item \textbf{według poufności przetwarzanych informacji} --- przypisano klasy odpowiadające wymogom regulacyjnym: \textit{tajemnica bankowa / dane wrażliwe} (dane finansowe, transakcyjne i~dokumenty KYC), \textit{poufne} (sekrety kryptograficzne, logi bezpieczeństwa, konfiguracje) oraz \textit{wewnętrzne} (dokumentacja operacyjna, komunikacja korporacyjna).
+\end{itemize}
+
+Zestawienie głównych kategorii zasobów badanej organizacji, ich klasyfikację oraz przypisanych właścicieli przedstawiono w~tabeli~\ref{tab:kluczowe-zasoby}.
+
+\begin{table}[H]
+\centering
+\caption{Inwentaryzacja i klasyfikacja kluczowych zasobów „Neobanku X”}
+\label{tab:kluczowe-zasoby}
+\tablefont
+\begin{tabularx}{\textwidth}{@{}L{3.2cm} Y L{2.6cm} L{2.1cm} L{2.4cm}@{}}
+\toprule
+\textbf{Kategoria zasobu} & \textbf{Przykładowe komponenty i~dane} & \textbf{Klasyfikacja informacji} & \textbf{Krytyczność} & \textbf{Właściciel zasobu} \\
+\midrule
+System \textit{core banking} i~bazy transakcyjne &
+Księga główna, salda rachunków, historia przelewów i~autoryzacji &
+Tajemnica bankowa &
+Krytyczny (Tier~1) &
+Dyrektor IT / Właściciel platformy \\
+\addlinespace[3pt]
+Baza klientów i~dane KYC &
+Dane osobowe, numery PESEL, skany dokumentów tożsamości, profile ryzyka &
+Dane osobowe (RODO), tajemnica bankowa &
+Krytyczny (Tier~1) &
+Właściciel domeny klientów (nadzór IOD) \\
+\addlinespace[3pt]
+Brama API, IAM oraz moduły KMS/HSM &
+Kontrola dostępu, tokeny sesyjne, klucze kryptograficzne, konfiguracje MFA/SCA &
+Poufne (sekrety) &
+Krytyczny (Tier~1) &
+Architekt bezpieczeństwa / Zespół IAM \\
+\addlinespace[3pt]
+Aplikacja mobilna i~portal webowy &
+Klienci iOS/Android, aplikacja WWW, certyfikaty komunikacji &
+Wewnętrzne / Poufne &
+Krytyczny (Tier~1) &
+Właściciel kanałów cyfrowych \\
+\addlinespace[3pt]
+Integracje zewnętrzne (dostawcy ICT) &
+Procesor kart, systemy płatności natychmiastowych, dostawca KYC, bramki SMS/push &
+Tajemnica bankowa / Poufne &
+Krytyczny (Tier~1) &
+Kierownik operacji / Zespół TPRM \\
+\addlinespace[3pt]
+Infrastruktura chmurowa i~kopie zapasowe &
+Klastry kontenerowe, sieci wirtualne, repozytoria obrazów, migawki i~backupy &
+Poufne &
+Wysoki (Tier~2) &
+Zespół Cloud / DevOps \\
+\addlinespace[3pt]
+Systemy monitoringu i~bezpieczeństwa &
+Platforma SIEM, agenci EDR, silnik antyfraudowy, logi audytowe &
+Poufne &
+Wysoki (Tier~2) &
+CISO / Kierownik SOC \\
+\addlinespace[3pt]
+Środowisko biurowe i~stacje pracowników &
+Laptopy administracyjne i~biurowe, poczta e-mail, komunikatory, VPN &
+Wewnętrzne / Poufne &
+Średni--Wysoki (Tier~2--3) &
+Dział IT / Administratorzy \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Przyporządkowanie zasobów do powyższych klas stanowi punkt wyjścia dla modelu klasyfikacji incydentów przedstawionego w~rozdziale~\ref{ch:organizacja-procesu}. W~szczególności każdy incydent dotyczący zasobów z~poziomu \textit{Tier~1} lub prowadzący do ujawnienia danych objętych tajemnicą bankową bądź ochroną RODO wymaga natychmiastowej eskalacji do zespołu CSIRT/SOC, CISO oraz --- w~przypadku naruszenia danych osobowych --- do IOD, uruchamiając równolegle ocenę pod kątem obowiązkowego zgłoszenia do KNF i~UODO.
