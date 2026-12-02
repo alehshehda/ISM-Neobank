@@ -2,16 +2,163 @@
 
 \section{Rola zarządzania incydentami w Systemie Zarządzania Bezpieczeństwem Informacji (SZBI)}\label{sec:rola-w-szbi}
 
+W~Systemie Zarządzania Bezpieczeństwem Informacji (SZBI) proces zarządzania incydentami pełni funkcję kluczowego mechanizmu operacyjnego, który domyka cykl ciągłego doskonalenia (PDCA --- \textit{Plan-Do-Check-Act}). Podczas gdy zabezpieczenia prewencyjne (kontrola dostępu, szyfrowanie, segmentacja sieci czy zarządzanie podatnościami) ograniczają prawdopodobieństwo wystąpienia zagrożenia, zarządzanie incydentami odpowiada za szybkie wykrycie sytuacji, w~których środki ochronne zostały ominięte lub zawiodły, oraz za zminimalizowanie ich skutków biznesowych i~regulacyjnych.
+
+Dla zachowania jednoznaczności operacyjnej proces ten rozróżnia pojęcia o~odmiennym znaczeniu decyzyjnym:
+\begin{itemize}
+    \item \textbf{zdarzenie bezpieczeństwa informacji} --- każda obserwowalna zmiana stanu systemu, sieci lub aplikacji, która może mieć znaczenie dla bezpieczeństwa (np. nieudane próby logowania, zmiana konfiguracji zapory, alert systemu antyfraudowego),
+    \item \textbf{incydent bezpieczeństwa informacji} --- pojedyncze zdarzenie lub seria niepożądanych albo nieoczekiwanych zdarzeń bezpieczeństwa, które stwarzają istotne prawdopodobieństwo zakłócenia operacji biznesowych lub naruszenia poufności, integralności bądź dostępności zasobów informacyjnych \cite{iso27035-1},
+    \item \textbf{incydent związany z~ICT} --- w~rozumieniu regulacji sektora finansowego każde nieprzewidziane zdarzenie lub seria powiązanych zdarzeń w~systemach sieciowych i~informatycznych, które ma niekorzystny wpływ na bezpieczeństwo tych systemów oraz na ciągłość lub jakość świadczenia usług finansowych \cite{dora2022}.
+\end{itemize}
+
+W~środowisku „Neobanku X” zarządzanie incydentami jest ściśle powiązane z~pozostałymi procesami SZBI oraz zarządzaniem ryzykiem operacyjnym:
+\begin{itemize}
+    \item \textbf{powiązanie z~zarządzaniem ryzykiem} --- dane o~zaistniałych incydentach i~ich przyczynach źródłowych weryfikują przyjęte scenariusze ryzyka i~stanowią podstawę do aktualizacji rejestru ryzyk oraz doboru dodatkowych zabezpieczeń,
+    \item \textbf{powiązanie z~zarządzaniem ciągłością działania (BCP)} --- w~przypadku incydentów zagrażających dostępności krytycznych usług z~poziomu \textit{Tier~1} (np. awaria bramy API lub atak typu ransomware na infrastrukturę chmurową) zespół reagowania przekazuje decyzję o~uruchomieniu planów awaryjnych i~procedur odtwarzania,
+    \item \textbf{powiązanie z~ochroną przed nadużyciami (antifraud) i~zgodnością} --- w~bankowości mobilnej granica między incydentem technicznym a~oszustwem finansowym (np. przejęciem konta klienta wskutek phishingu) jest płynna, dlatego proces reagowania musi synchronizować działania zespołu SOC, zespołu antyfraudowego, IOD oraz działu zgodności.
+\end{itemize}
+
+Dobrze zaprojektowany proces zarządzania incydentami w~neobanku nie ogranicza się zatem do gaszenia bieżących awarii. Stanowi on źródło wiedzy operacyjnej, pozwala utrzymać zaufanie klientów w~modelu \textit{digital-only} i~gwarantuje zdolność instytucji do terminowego wywiązania się z~obowiązków raportowych wobec organów nadzorczych.
+
 \section{Standardy i normy międzynarodowe}\label{sec:standardy-normy}
+
+Podstawę metodyczną dla budowy procesu zarządzania incydentami stanowią uznane standardy międzynarodowe --- rodzina norm ISO/IEC~27035 oraz wytyczne NIST~SP~800-61. Dokumenty te definiują ustrukturyzowany cykl życia incydentu, podział ról oraz dobre praktyki komunikacyjne. Mają one jednak charakter ogólny i~sektorowo neutralny: opisują, \textit{jak} zorganizować obsługę incydentu, nie wskazują natomiast konkretnych progów klasyfikacji ani ustawowych terminów zgłoszeń obowiązujących instytucje finansowe w~Unii Europejskiej. Z~tego względu w~niniejszym projekcie stanowią one punkt wyjścia, który w~rozdziale~\ref{ch:organizacja-procesu} zostaje uzupełniony o~wymogi regulacyjne i~specyfikę architektury neobanku.
 
 \subsection{Rodzina norm ISO/IEC 27035}\label{subsec:iso-27035}
 
+Norma ISO/IEC~27035 stanowi międzynarodowy standard zarządzania incydentami bezpieczeństwa informacji, bezpośrednio powiązany z~SZBI opartym na normie ISO/IEC~27001. W~aktualnym wydaniu składa się m.in. z~dwóch kluczowych części: ISO/IEC~27035-1 (zasady i~proces) \cite{iso27035-1} oraz ISO/IEC~27035-2 (wytyczne dotyczące planowania i~przygotowania do reagowania) \cite{iso27035-2}.
+
+Standard porządkuje zarządzanie incydentami w~ramach pięciu następujących po sobie faz \cite{iso27035-1}:
+\begin{enumerate}
+    \item \textbf{Planowanie i~przygotowanie} --- opracowanie polityki zarządzania incydentami, powołanie zespołu reagowania na incydenty bezpieczeństwa (ISIRT/CSIRT), zdefiniowanie schematów klasyfikacji, ustanowienie kanałów komunikacji i~relacji z~podmiotami zewnętrznymi oraz realizacja szkoleń i~ćwiczeń.
+    \item \textbf{Wykrywanie i~zgłaszanie} --- zbieranie i~korelacja zdarzeń ze źródeł technicznych (SIEM, EDR, systemy chmurowe) oraz zgłoszeń użytkowników i~pracowników, a~także wstępna rejestracja potencjalnych incydentów.
+    \item \textbf{Ocena i~decyzja} --- weryfikacja zgłoszonych zdarzeń przez analityków, odróżnienie fałszywych alarmów od rzeczywistych incydentów, ocena skali i~wpływu oraz formalne sklasyfikowanie incydentu wraz z~decyzją o~eskalacji.
+    \item \textbf{Reagowanie} --- podjęcie działań powstrzymujących rozprzestrzenianie się incydentu, usunięcie jego przyczyn, przywrócenie normalnego działania usług, zabezpieczenie materiału dowodowego oraz realizacja wymaganej komunikacji wewnętrznej i~zewnętrznej.
+    \item \textbf{Wyciąganie wniosków (\textit{Lessons Learned})} --- przeprowadzenie analizy poincydentowej, ocena skuteczności reakcji, identyfikacja luk w~zabezpieczeniach oraz wdrożenie działań korygujących w~SZBI i~procedurach operacyjnych.
+\end{enumerate}
+
+Część druga normy \cite{iso27035-2} kładzie szczególny nacisk na fazę przygotowawczą, w~tym na konieczność zdefiniowania ról i~uprawnień decyzyjnych przed wystąpieniem kryzysu, prowadzenie spójnej dokumentacji zdarzeń (rejestru incydentów) oraz uregulowanie współpracy z~dostawcami zewnętrznymi. Dla „Neobanku X” ma to kluczowe znaczenie ze względu na rozproszony model operacyjny --- bez uprzednio uzgodnionych procedur kontaktowych z~dostawcą chmury, procesorem kart czy operatorem KYC skuteczna reakcja w~fazie~4 byłaby niemożliwa.
+
 \subsection{Wytyczne NIST SP 800-61}\label{subsec:nist-800-61}
+
+Praktyczne uzupełnienie normy ISO/IEC~27035 stanowią wytyczne NIST~SP~800-61 Rev.~2 (\textit{Computer Security Incident Handling Guide}) \cite{nist800-61r2}. Podczas gdy norma ISO koncentruje się na perspektywie zarządczej i~spójności z~SZBI, opracowanie NIST dostarcza szczegółowych wskazówek operacyjnych dla zespołów reagowania (CSIRT/SOC).
+
+Cykl życia obsługi incydentu według NIST~SP~800-61 obejmuje cztery fazy \cite{nist800-61r2}:
+\begin{enumerate}
+    \item \textbf{Przygotowanie (\textit{Preparation})} --- wdrożenie narzędzi detekcji i~komunikacji, opracowanie zestawów startowych i~list kontrolnych dla analityków oraz minimalizowanie powierzchni ataku poprzez działania prewencyjne.
+    \item \textbf{Wykrywanie i~analiza (\textit{Detection and Analysis})} --- identyfikacja wektora ataku, korelacja prekursorów i~wskaźników kompromitacji, dokumentowanie osi czasu zdarzeń oraz priorytetyzacja incydentów. NIST wskazuje, że priorytet powinien wynikać z~trzech czynników: wpływu funkcjonalnego na systemy, wpływu na poufność/integralność informacji oraz przewidywanego wysiłku i~czasu odtworzenia (\textit{recoverability}).
+    \item \textbf{Ograniczanie, eliminacja i~odtwarzanie (\textit{Containment, Eradication, and Recovery})} --- dobór strategii izolacji zagrożenia (np. odcięcie konta, blokada tokenów, izolacja kontenera lub węzła) z~uwzględnieniem potrzeby zachowania dowodów, usunięcie artefaktów ataku (np. złośliwego oprogramowania, nieuprawnionych kont) oraz bezpieczne przywrócenie systemów do pracy i~wzmożony monitoring.
+    \item \textbf{Działania poincydentowe (\textit{Post-Incident Activity})} --- organizacja spotkań podsumowujących, gromadzenie metryk wydajności procesu (takich jak czas wykrycia i~czas reakcji), retencja dowodów oraz aktualizacja procedur i~playbooków.
+\end{enumerate}
+
+Oba standardy wzajemnie się uzupełniają, co zestawiono w~tabeli~\ref{tab:porownanie-standardow}. W~projekcie procesu dla „Neobanku X” przyjęto podejście hybrydowe: ramy organizacyjne, nadzór SZBI i~współpracę z~otoczeniem oparto na ISO/IEC~27035, natomiast strukturę operacyjną głównego planu reagowania (IRP) oraz playbooków ukształtowano zgodnie z~czterofazowym cyklem NIST~SP~800-61.
+
+\begin{table}[H]
+\centering
+\caption{Zestawienie faz zarządzania incydentami w normie ISO/IEC 27035 oraz wytycznych NIST SP 800-61}
+\label{tab:porownanie-standardow}
+\tablefont
+\begin{tabularx}{\textwidth}{@{}L{4.2cm} L{4.2cm} Y@{}}
+\toprule
+\textbf{Faza w ISO/IEC 27035-1} & \textbf{Faza w NIST SP 800-61} & \textbf{Kluczowe działania realizowane w~neobanku} \\
+\midrule
+1. Planowanie i~przygotowanie &
+1. Przygotowanie &
+Ustanowienie SOC 24/7, opracowanie IRP i~playbooków, konfiguracja SIEM/EDR, uzgodnienie kanałów z~dostawcami ICT \\
+\addlinespace[3pt]
+2. Wykrywanie i~zgłaszanie;\newline 3. Ocena i~decyzja &
+2. Wykrywanie i~analiza &
+Korelacja alertów z~aplikacji mobilnej, API i~chmury; przyjmowanie zgłoszeń (phishing/ATO); triage, ocena wpływu na zasoby Tier~1--3 oraz weryfikacja progów DORA i~RODO \\
+\addlinespace[3pt]
+4. Reagowanie &
+3. Ograniczanie, eliminacja i~odtwarzanie &
+Blokada kont i~sesji, izolacja mikroserwisów, zabezpieczenie dowodów, przywracanie usług, raportowanie do KNF/UODO \\
+\addlinespace[3pt]
+5. Wyciąganie wniosków &
+4. Działania poincydentowe &
+Analiza RCA, raport poincydentowy, wyliczenie MTTD/MTTR, aktualizacja reguł antyfraudowych i~playbooków \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{Wymogi prawne i regulacyjne dla sektora finansowego}\label{sec:wymogi-regulacyjne}
 
+W~przeciwieństwie do podmiotów z~sektorów nieregulowanych, bank działający na terytorium Polski i~Unii Europejskiej musi traktować zarządzanie incydentami jako obowiązek ustawowy podlegający bezpośredniemu nadzorowi. Niedotrzymanie wymogów klasyfikacji, rejestracji lub terminowego raportowania incydentów wiąże się z~ryzykiem sankcji administracyjnych, kar finansowych oraz środków nadzorczych. W~przypadku „Neobanku X” kluczowe znaczenie mają trzy filary regulacyjne: rozporządzenie DORA, rozporządzenie RODO oraz rekomendacje i~wytyczne Komisji Nadzoru Finansowego (KNF).
+
 \subsection{Rozporządzenie DORA (Digital Operational Resilience Act)}\label{subsec:dora}
+
+Rozporządzenie Parlamentu Europejskiego i~Rady (UE) 2022/2554 (DORA) \cite{dora2022}, stosowane w~pełni od 17~stycznia 2025~r., ustanawia jednolite w~całej Unii Europejskiej ramy operacyjnej odporności cyfrowej sektora finansowego. Jako rozporządzenie unijne obowiązuje ono bezpośrednio w~krajowym porządku prawnym, obejmując banki, instytucje płatnicze oraz ich kluczowych zewnętrznych dostawców usług ICT.
+
+Rozdział~III rozporządzenia DORA (art.~17--23) nakłada na podmioty finansowe szczegółowe obowiązki w~obszarze zarządzania incydentami związanymi z~ICT \cite{dora2022}:
+\begin{itemize}
+    \item \textbf{Proces wykrywania, obsługi i~rejestrowania} --- bank musi wdrożyć spójny proces umożliwiający monitorowanie, rejestrowanie, klasyfikowanie oraz obsługę wszystkich incydentów ICT i~istotnych cyberzagrożeń, z~wyraźnym przypisaniem ról i~odpowiedzialności oraz zabezpieczeniem dowodów (art.~17).
+    \item \textbf{Obowiązkowa klasyfikacja incydentów} --- każdy incydent ICT musi zostać oceniony pod kątem uznania go za \textit{poważny incydent związany z~ICT} w~oparciu o~jednolity zestaw kryteriów (art.~18): liczbę i~znaczenie dotkniętych klientów, kontrahentów lub transakcji, czas trwania incydentu i~przestój usługi, zasięg geograficzny, utratę danych i~jej wpływ na dostępność, autentyczność, integralność lub poufność, krytyczność dotkniętych usług oraz skutki ekonomiczne.
+    \item \textbf{Trzyetapowe raportowanie incydentów poważnych} --- w~przypadku zakwalifikowania incydentu jako poważny bank zobowiązany jest do przekazania właściwemu organowi nadzoru (w~Polsce KNF) ustrukturyzowanych raportów (art.~19) w~ściśle określonych ramach czasowych:
+    \begin{enumerate}
+        \item \textit{zgłoszenie wstępne} --- w~ciągu \textbf{4~godzin} od sklasyfikowania incydentu jako poważny, lecz nie później niż w~ciągu \textbf{24~godzin} od momentu jego wykrycia,
+        \item \textit{raport pośredni} --- w~ciągu \textbf{72~godzin} od złożenia zgłoszenia wstępnego (oraz niezwłocznie w~razie istotnej zmiany statusu incydentu lub przywrócenia zwykłych operacji),
+        \item \textit{raport końcowy} --- nie później niż w~ciągu \textbf{1~miesiąca} od złożenia raportu pośredniego, zawierający analizę przyczyn źródłowych (RCA), faktyczny wpływ incydentu oraz podjęte środki zaradcze.
+    \end{enumerate}
+    \item \textbf{Komunikacja z~klientami i~nadzór nad dostawcami} --- jeżeli poważny incydent ICT ma wpływ na interesy finansowe klientów, bank informuje ich bez zbędnej zwłoki o~incydencie oraz o~działaniach, jakie mogą podjąć w~celu ograniczenia skutków. Ponadto umowy z~dostawcami usług ICT (rozdział~V DORA) muszą gwarantować wsparcie i~niezwłoczne powiadamianie banku o~incydentach po stronie dostawcy, aby bank był w~stanie dotrzymać powyższych terminów ustawowych.
+\end{itemize}
+
+Dla „Neobanku X”, którego usługi bazują na chmurze publicznej i~zewnętrznych operatorach płatności, oznacza to konieczność ścisłego zintegrowania procedur klasyfikacji oraz powiadamiania z~mechanizmami eskalacji opisanymi w~rozdziale~\ref{ch:organizacja-procesu}.
 
 \subsection{Ochrona danych osobowych i zgłaszanie naruszeń (RODO)}\label{subsec:rodo}
 
+Rozporządzenie (UE) 2016/679 (RODO) \cite{rodo2016} reguluje ochronę danych osobowych osób fizycznych i~ma fundamentalne znaczenie dla banku detalicznego obsługującego setki tysięcy klientów w~kanałach zdalnych. „Neobank X” jako administrator danych przetwarza rozbudowane zbiory danych identyfikacyjnych (imiona, nazwiska, numery PESEL, adresy), dokumentów tożsamości pozyskanych w~procesie KYC, danych logowania oraz historii transakcji.
+
+W~kontekście zarządzania incydentami kluczowe jest rozróżnienie między ogólnym incydentem bezpieczeństwa ICT a~\textit{naruszeniem ochrony danych osobowych} (definiowanym w~art.~4 pkt~12 RODO jako naruszenie bezpieczeństwa prowadzące do przypadkowego lub niezgodnego z~prawem zniszczenia, utracenia, zmodyfikowania, nieuprawnionego ujawnienia lub nieuprawnionego dostępu do danych osobowych). Choć nie każdy incydent ICT stanowi naruszenie danych osobowych (np. krótkotrwała niedostępność serwera testowego), to zdarzenia charakterystyczne dla neobanku --- takie jak masowe przejęcie kont (ATO), wyciek bazy KYC czy zaszyfrowanie produkcyjnych baz danych przez ransomware --- z~dużym prawdopodobieństwem uruchamiają obowiązki wynikające z~RODO:
+\begin{itemize}
+    \item \textbf{Zgłoszenie naruszenia organowi nadzorczemu (art.~33 RODO)} --- w~przypadku naruszenia ochrony danych osobowych administrator bez zbędnej zwłoki --- w~miarę możliwości nie później niż w~terminie \textbf{72~godzin} po stwierdzeniu naruszenia --- zgłasza je Prezesowi Urzędu Ochrony Danych Osobowych (UODO), chyba że jest mało prawdopodobne, by naruszenie to skutkowało ryzykiem naruszenia praw lub wolności osób fizycznych. Zgłoszenie musi opisywać charakter naruszenia, kategorie i~przybliżoną liczbę osób oraz wpisów danych, dane kontaktowe IOD, możliwe konsekwencje oraz zastosowane lub proponowane środki zaradcze.
+    \item \textbf{Zawiadomienie osób, których dane dotyczą (art.~34 RODO)} --- jeżeli naruszenie może powodować \textbf{wysokie ryzyko} naruszenia praw lub wolności osób fizycznych (np. ujawnienie skanów dowodów tożsamości i~numerów PESEL grożące kradzieżą tożsamości lub zaciągnięciem zobowiązań finansowych), bank musi bez zbędnej zwłoki zawiadomić poszkodowanych klientów jasnym i~prostym językiem oraz wskazać zalecane środki ochrony.
+    \item \textbf{Dokumentowanie wszelkich naruszeń (art.~33 ust.~5 RODO)} --- każde naruszenie ochrony danych osobowych, nawet takie, które po ocenie ryzyka nie wymagało zgłoszenia do UODO, musi zostać odnotowane w~wewnętrznym rejestrze wraz z~jego okolicznościami, skutkami i~podjętymi działaniami zaradczymi.
+\end{itemize}
+
+W~praktyce operacyjnej „Neobanku X” jeden incydent może podlegać równoległemu raportowaniu zarówno na mocy DORA (do KNF), jak i~RODO (do UODO). Dlatego już na etapie analizy incydentu wymagane jest włączenie Inspektora Ochrony Danych (IOD), aby zapewnić spójność przekazywanych informacji oraz równoczesne dochowanie 4-godzinnego progu wstępnego DORA i~72-godzinnego terminu RODO.
+
 \subsection{Wytyczne i rekomendacje Komisji Nadzoru Finansowego (KNF)}\label{subsec:knf}
+
+Na poziomie krajowym nadzór nad działalnością banków sprawuje Komisja Nadzoru Finansowego (KNF). Istotnym dokumentem kształtującym standardy organizacyjne i~techniczne w~polskim sektorze bankowym jest wydana przez KNF \textbf{Rekomendacja~D}, dotycząca zarządzania obszarami technologii informacyjnej i~bezpieczeństwa środowiska teleinformatycznego w~bankach \cite{knf-rekomendacja-d}.
+
+Mimo że szczegółowe kwestie klasyfikacji i~raportowania incydentów ICT zostały od 2025~r. bezpośrednio uregulowane w~rozporządzeniu DORA, Rekomendacja~D pozostaje ważnym punktem odniesienia dla ładu korporacyjnego IT oraz oczekiwań nadzorczych KNF w~zakresie SZBI. W~odniesieniu do zarządzania incydentami dokument ten akcentuje następujące wymogi \cite{knf-rekomendacja-d}:
+\begin{itemize}
+    \item \textbf{formalizacja i~odpowiedzialność zarządcza} --- bank powinien posiadać zatwierdzone przez zarząd polityki i~procedury zarządzania incydentami, jasno określające role, ścieżki eskalacji oraz zasady angażowania kierownictwa w~sytuacjach kryzysowych,
+    \item \textbf{ciągły monitoring i~rejestracja zdarzeń} --- konieczność zbierania i~ochrony dzienników zdarzeń (logów) z~krytycznych systemów bankowych oraz prowadzenia centralnej ewidencji incydentów umożliwiającej analizę trendów i~przyczyn źródłowych,
+    \item \textbf{powiązanie z~ciągłością działania i~planami awaryjnymi} --- incydenty zagrażające kluczowym procesom bankowym muszą być skoordynowane z~planami ciągłości działania (BCP) oraz regularnie testowane pod kątem czasu odtwarzania usług,
+    \item \textbf{zarządzanie ryzykiem zewnętrznych dostawców} --- bank powierzający przetwarzanie danych lub utrzymanie infrastruktury podmiotom trzecim (co jest regułą w~modelu chmurowym neobanku) musi zapewnić w~umowach prawo do informacji o~incydentach u~dostawcy, mechanizmy wspólnego reagowania oraz rozliczalność poziomów usług (SLA).
+\end{itemize}
+
+Ponadto w~zakresie usług płatniczych świadczonych w~kanałach zdalnych bank zobowiązany jest do przestrzegania wymogów wynikających z~dyrektywy PSD2 (w~tym stosowania silnego uwierzytelniania klienta SCA i~monitorowania transakcji pod kątem nieautoryzowanych operacji). Zbiorcze zestawienie głównych ram normatywnych i~regulacyjnych kształtujących projektowany proces zarządzania incydentami zaprezentowano w~tabeli~\ref{tab:wymogi-raportowania}.
+
+\begin{table}[H]
+\centering
+\caption{Zestawienie kluczowych wymogów regulacyjnych i normatywnych dla procesu zarządzania incydentami w „Neobanku X”}
+\label{tab:wymogi-raportowania}
+\tablefont
+\begin{tabularx}{\textwidth}{@{}L{2.8cm} L{3.3cm} L{3.3cm} Y@{}}
+\toprule
+\textbf{Źródło wymogów} & \textbf{Próg uruchomienia / zakres} & \textbf{Wymagane terminy} & \textbf{Kluczowe obowiązki i~adresaci} \\
+\midrule
+Rozporządzenie DORA \cite{dora2022} &
+Poważny incydent związany z~ICT (wg kryteriów DORA) &
+Wstępne: 4~h od klasyfikacji (max 24~h od wykrycia); pośrednie: 72~h; końcowe: 1~miesiąc &
+Trzyetapowe raportowanie do KNF, analiza RCA, informowanie klientów przy wpływie na ich interesy finansowe, rejestr incydentów i~nadzór nad dostawcami ICT \\
+\addlinespace[3pt]
+RODO \cite{rodo2016} &
+Naruszenie ochrony danych osobowych niosące ryzyko (lub wysokie ryzyko) dla osób fizycznych &
+Zgłoszenie do organu: do 72~h od stwierdzenia; zawiadomienie klientów: bez zbędnej zwłoki &
+Zgłoszenie do Prezesa UODO (art.~33), powiadomienie poszkodowanych klientów przy wysokim ryzyku (art.~34), dokumentacja każdego naruszenia (art.~33 ust.~5) \\
+\addlinespace[3pt]
+Rekomendacja~D KNF \cite{knf-rekomendacja-d} &
+Wszystkie incydenty IT i~bezpieczeństwa środowiska teleinformatycznego banku &
+Zgodnie z~polityką banku i~SLA; eskalacja niezwłoczna dla incydentów krytycznych &
+Formalne procedury i~odpowiedzialność zarządcza, ewidencja incydentów, ochrona logów, powiązanie z~BCP, klauzule incydentowe w~umowach z~dostawcami \\
+\addlinespace[3pt]
+ISO/IEC~27035 \cite{iso27035-1,iso27035-2} i~NIST~SP~800-61 \cite{nist800-61r2} &
+Wszystkie zdarzenia i~incydenty bezpieczeństwa w~SZBI &
+Określone wewnętrznymi poziomami SLA (zależnymi od priorytetu) &
+Ustrukturyzowany cykl życia incydentu (przygotowanie, wykrywanie, ocena, reagowanie, wnioski), zespół CSIRT/SOC, zabezpieczanie materiału dowodowego \\
+\bottomrule
+\end{tabularx}
+\end{table}
