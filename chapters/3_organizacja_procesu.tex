@@ -2,34 +2,272 @@
 
 \section{Architektura procesu zarządzania incydentami}\label{sec:architektura-procesu}
 
+Projektowany proces zarządzania incydentami w~„Neobanku X” ma za zadanie połączyć wymogi standardów międzynarodowych (ISO/IEC~27035 \cite{iso27035-1,iso27035-2}, NIST~SP~800-61 \cite{nist800-61r2}) z~rygorystycznymi obowiązkami regulacyjnymi (DORA \cite{dora2022}, RODO \cite{rodo2016}, Rekomendacja~D KNF \cite{knf-rekomendacja-d}) oraz ze specyfiką banku działającego wyłącznie w~kanałach cyfrowych. Architektura procesu została zbudowana w~układzie trójwarstwowym, tak aby równolegle wspierać szybką reakcję techniczną, nadzór nad ryzykiem oraz terminowe raportowanie regulacyjne:
+
+\begin{itemize}
+    \item \textbf{Warstwa detekcji i~przyjmowania zgłoszeń (wejścia procesu)} --- gromadzi sygnały z~platformy SIEM i~agentów EDR (aplikacja mobilna, brama API, klastry chmurowe), alerty silnika antyfraudowego analizującego transakcje w~czasie rzeczywistym, zgłoszenia klientów kierowane przez zespół wsparcia oraz powiadomienia o~awariach lub incydentach przekazywane przez zewnętrznych dostawców ICT.
+    \item \textbf{Warstwa koordynacji i~reagowania operacyjnego (rdzeń procesu)} --- obejmuje centralny rejestr incydentów (system zgłoszeniowy), procedurę wstępnej weryfikacji (\textit{triage}), klasyfikację priorytetu oraz realizację czterofazowego cyklu obsługi incydentu opisanego w~Głównym Planie Reagowania (IRP). Dla powtarzalnych i~krytycznych zagrożeń uruchamiane są dedykowane playbooki operacyjne (rozdział~\ref{ch:playbooki-operacyjne}).
+    \item \textbf{Warstwa zarządcza, dowodowa i~regulacyjna (wyjścia i~kontrola)} --- równolegle do działań technicznych uruchamia ocenę progów DORA i~RODO, zabezpieczenie materiału dowodowego w~chmurze i~kanałach mobilnych, komunikację z~organami nadzoru oraz klientami, a~po zamknięciu incydentu wymusza analizę przyczyn źródłowych (RCA) i~aktualizację zabezpieczeń SZBI.
+\end{itemize}
+
+Taka konstrukcja eliminuje typową lukę organizacyjną polegającą na rozdzieleniu działań technicznych SOC od obowiązków prawnych i~antifraudowych. Od momentu stwierdzenia incydentu ($t_0$) ścieżka operacyjna i~ścieżka zgodności biegną równolegle pod wspólną koordynacją Kierownika Incydentu oraz CISO, co pozwala zachować pełną spójność danych przekazywanych do KNF, UODO i~klientów.
+
 \section{Główny plan reagowania na incydenty (IRP)}\label{sec:plan-reagowania}
+
+Główny Plan Reagowania na Incydenty (\textit{Incident Response Plan}, IRP) określa uniwersalny przebieg postępowania obowiązujący przy każdym incydencie bezpieczeństwa w~„Neobanku X”. Jego strukturę oparto na czterofazowym cyklu życia NIST~SP~800-61 \cite{nist800-61r2}, wzbogaconym o~punkty kontrolne zgodności wynikające z~ISO/IEC~27035 \cite{iso27035-1} oraz DORA \cite{dora2022}.
 
 \subsection{Faza przygotowania (Preparation)}\label{subsec:faza-przygotowania}
 
+Celem fazy przygotowania jest osiągnięcie pełnej gotowości organizacyjnej, technicznej i~formalnej przed wystąpieniem incydentu. W~warunkach „Neobanku X” obejmuje ona cztery główne obszary:
+\begin{itemize}
+    \item \textbf{Gotowość narzędziowa i~monitoring} --- utrzymanie całodobowego zbierania logów w~platformie SIEM (z~bramy API, mikroserwisów chmurowych, systemu IAM, baz transakcyjnych i~stacji pracowników), wdrożenie agentów EDR, reguł silnika antyfraudowego oraz niezmiennych, odizolowanych kopii zapasowych w~chmurze (\textit{immutable backups}).
+    \item \textbf{Gotowość dokumentacyjna i~zasobowa} --- utrzymywanie aktualnej klasyfikacji zasobów \textit{Tier~1--3} (tabela~\ref{tab:kluczowe-zasoby}), aktualizacja IRP i~playbooków, przygotowanie ujednoliconych szablonów formularzy (załącznik~\ref{app:szablony-formularzy}) oraz utrzymanie bazy wskaźników kompromitacji.
+    \item \textbf{Gotowość komunikacyjna i~łańcuch dostaw} --- zapewnienie awaryjnych kanałów komunikacji (\textit{out-of-band}), utrzymanie aktualnej listy kontaktów kryzysowych do wszystkich kluczowych dostawców ICT (chmura publiczna, procesor kart, KYC, bramki SMS/push) oraz weryfikacja klauzul SLA dotyczących natychmiastowego powiadamiania o~incydentach.
+    \item \textbf{Szkolenia i~testowanie} --- okresowe ćwiczenia typu \textit{tabletop} łączące zespół SOC, IT, IOD i~Zarząd (w~tym symulacje dochowania 4-godzinnego progu zgłoszenia DORA), testy odtwarzania środowisk chmurowych oraz szkolenia antyphishingowe dla pracowników.
+\end{itemize}
+
 \subsection{Faza wykrywania i analizy (Detection and Analysis)}\label{subsec:faza-wykrywania}
+
+Faza ta rozpoczyna się w~chwili pojawienia się alertu z~narzędzi monitorujących, zgłoszenia klienta lub informacji od dostawcy zewnętrznego i~obejmuje następujące kroki:
+\begin{enumerate}
+    \item \textbf{Wstępna selekcja (\textit{triage})} --- analityk SOC 24/7 weryfikuje wiarygodność sygnału w~celu odrzucenia fałszywych alarmów, korelując dane z~SIEM, logów API oraz systemu antyfraudowego.
+    \item \textbf{Rejestracja i~ustalenie znacznika czasu} --- w~razie potwierdzenia podejrzenia incydentu zdarzenie zostaje zarejestrowane w~rejestrze incydentów (załącznik~\ref{app:karta-zgloszenia}) z~precyzyjnym zapisem czasu wystąpienia (o~ile jest znany) oraz czasu stwierdzenia incydentu ($t_0$), który stanowi punkt odniesienia dla terminów DORA i~RODO.
+    \item \textbf{Analiza zakresu i~wpływu} --- zespół ustala wektor ataku, identyfikuje dotknięte komponenty architektury oraz sprawdza, czy zdarzenie dotyczy zasobów z~poziomu \textit{Tier~1}, środków finansowych klientów lub danych osobowych i~tajemnicy bankowej.
+    \item \textbf{Klasyfikacja, eskalacja i~wybór playbooka} --- incydentowi nadaje się kategorię oraz priorytet (P1--P4), powołuje się właściwe role i~uruchamia odpowiedni playbook operacyjny. W~tej samej chwili rozpoczyna się ocena kryteriów poważnego incydentu ICT według DORA oraz ryzyka naruszenia praw i~wolności osób fizycznych według RODO.
+\end{enumerate}
 
 \subsection{Faza ograniczania, eliminacji i odtwarzania (Containment, Eradication, Recovery)}\label{subsec:faza-ograniczania}
 
+Działania w~tej fazie zmierzają do jak najszybszego przerwania skutków incydentu bez zniszczenia materiału dowodowego niezbędnego do analizy śledczej i~postępowań wyjaśniających:
+\begin{itemize}
+    \item \textbf{Ograniczanie (\textit{Containment})} --- dobór działań izolujących w~zależności od charakteru zagrożenia. W~środowisku neobanku obejmuje ono działania natychmiastowe (unieważnienie tokenów sesyjnych, blokada skompromitowanego konta klienta lub karty płatniczej, izolacja sieciowa kontenera lub węzła w~chmurze, wprowadzenie reguł blokujących na bramie API/WAF) oraz działania długoterminowe utrzymujące ciągłość bezpiecznej pracy do czasu pełnej eliminacji przyczyny. Przed wyłączeniem lub usunięciem zainfekowanej instancji chmurowej wykonywane są migawki pamięci i~dysków zgodnie z~procedurą zabezpieczania dowodów (rozdział~\ref{sec:material-dowodowy}).
+    \item \textbf{Eliminacja (\textit{Eradication})} --- całkowite usunięcie źródła problemu ze środowiska, w~tym skasowanie złośliwego oprogramowania i~nieautoryzowanych kont IAM, rotacja kluczy API oraz sekretów w~KMS/HSM, załatanie wykorzystanej podatności lub wdrożenie poprawek po stronie zewnętrznego dostawcy ICT.
+    \item \textbf{Odtwarzanie (\textit{Recovery})} --- przywrócenie systemów z~zaufanych obrazów kontenerów lub zweryfikowanych kopii zapasowych, kontrola spójności księgi głównej i~sald w~systemie \textit{core banking}, stopniowe otwieranie ruchu w~aplikacji mobilnej oraz objęcie odtworzonych komponentów wzmożonym monitoringiem SOC przez uzgodniony okres stabilizacji.
+\end{itemize}
+
 \subsection{Faza działań poincydentowych (Post-Incident Activity)}\label{subsec:faza-poincydentowa}
+
+Po przywróceniu normalnego działania usług proces przechodzi w~etap podsumowania i~doskonalenia:
+\begin{itemize}
+    \item \textbf{Analiza przyczyn źródłowych (RCA)} --- szczegółowe odtworzenie przebiegu zdarzenia oraz wskazanie czynników technicznych, procesowych lub ludzkich, które umożliwiły powstanie incydentu (metodyka opisana w~rozdziale~\ref{ch:studium-przypadku}).
+    \item \textbf{Raportowanie końcowe i~zamknięcie dokumentacji} --- sporządzenie raportu poincydentowego (załącznik~\ref{app:szablon-raportu}), uzupełnienie rejestru incydentów, wyliczenie wskaźników skuteczności (MTTD, MTTR) oraz przekazanie raportu końcowego do KNF w~terminie do 1~miesiąca (dla incydentów poważnych DORA).
+    \item \textbf{Wnioski (\textit{Lessons Learned}) i~działania korygujące} --- aktualizacja reguł detekcji w~SIEM i~systemie antyfraudowym, modyfikacja playbooków, rewizja wymagań wobec dostawców ICT oraz przekazanie wniosków do rejestru ryzyk SZBI.
+\end{itemize}
 
 \section{Struktura organizacyjna, role i odpowiedzialności}\label{sec:role-odpowiedzialnosci}
 
+Skala działalności „Neobanku X” (brak sieci placówek przy bazie ok. 0,5--1~mln klientów) wymaga struktury reagowania o~płaskiej hierarchii i~jednoznacznie przypisanych kompetencjach. Każda rola musi być możliwa do obsadzenia w~trybie całodobowym lub na dyżurze alarmowym, aby nie dochodziło do opóźnień decyzyjnych przy incydentach o~wysokiej dynamice.
+
 \subsection{Zespół reagowania na incydenty (CSIRT / SOC) i interesariusze}\label{subsec:zespol-csirt}
+
+W~strukturze organizacyjnej procesu wyróżniono dziewięć kluczowych ról wewnętrznych i~zewnętrznych:
+\begin{enumerate}
+    \item \textbf{Analityk SOC (24/7)} --- pierwsza linia detekcji i~reagowania; monitoruje alerty SIEM/EDR, przyjmuje zgłoszenia wewnętrzne, przeprowadza \textit{triage}, zakłada kartę incydentu oraz realizuje standardowe czynności ograniczające w~ramach zatwierdzonych playbooków.
+    \item \textbf{Kierownik Incydentu (\textit{Incident Commander}, IC)} --- lider operacyjny zespołu CSIRT powoływany dla incydentów o~priorytecie P1 i~P2; kieruje pracą zespołów technicznych, pilnuje przestrzegania kamieni milowych SLA i~koordynuje przepływ informacji między obszarem technicznym a~zgodnością.
+    \item \textbf{CISO (Dyrektor ds. Bezpieczeństwa Informacji)} --- sprawuje nadzór właścicielski nad procesem zarządzania incydentami; zatwierdza decyzje o~istotnym wpływie biznesowym (np. czasowe zablokowanie kanału API lub aplikacji mobilnej), rekomenduje eskalację do Zarządu oraz współzatwierdza klasyfikację incydentów poważnych DORA.
+    \item \textbf{Zespół IT / Cloud / DevOps} --- odpowiada za administrację infrastrukturą chmurową, bramą API, bazami danych i~systemem \textit{core banking}; wykonuje izolację zasobów chmurowych, rotację kluczy, zbieranie logów i~migawki środowisk oraz realizuje odtwarzanie usług z~kopii zapasowych.
+    \item \textbf{Zespół Antyfraudowy} --- analizuje nietypowe wzorce transakcyjne, realizuje blokady podejrzanych przelewów i~kart płatniczych oraz wspiera SOC przy incydentach przejęcia kont klientów (ATO) i~kampaniach phishingowych.
+    \item \textbf{Inspektor Ochrony Danych (IOD)} --- ocenia wpływ incydentu na ochronę danych osobowych, prowadzi rejestr naruszeń (art.~33 ust.~5 RODO) oraz przygotowuje i~składa zgłoszenie do Prezesa UODO w~ciągu 72~godzin, a~także opiniuje treść zawiadomień dla poszkodowanych klientów (art.~34 RODO).
+    \item \textbf{Zespół Zgodności (\textit{Compliance}) i~Dział Prawny} --- weryfikuje spełnienie progów raportowania DORA, przygotowuje i~wysyła we współpracy z~CISO raporty (wstępny, pośredni, końcowy) do KNF, obsługuje wymogi PSD2 oraz koordynuje współpracę z~organami ścigania.
+    \item \textbf{Zarząd Banku} --- otrzymuje eskalację przy incydentach krytycznych (P1) oraz poważnych incydentach ICT; podejmuje decyzje strategiczne (uruchomienie pełnego BCP, oficjalne oświadczenia kryzysowe) i~ponosi ostateczną odpowiedzialność nadzorczą zgodnie z~Rekomendacją~D KNF i~DORA.
+    \item \textbf{Interesariusze zewnętrzni (dostawcy ICT, obsługa klienta, PR)} --- zewnętrzni operatorzy chmury, płatności kartowych i~KYC realizują zobowiązania wynikające z~umów SLA i~współpracują przy usuwaniu incydentów w~łańcuchu dostaw; zespół obsługi klienta i~PR obsługują zatwierdzoną komunikację z~klientami i~mediami.
+\end{enumerate}
 
 \subsection{Macierz odpowiedzialności RACI}\label{subsec:macierz-raci}
 
+W~celu wyeliminowania dublowania działań i~rozmycia odpowiedzialności przypisanie ról do głównych etapów procesu sformalizowano w~macierzy RACI (tabela~\ref{tab:macierz-raci}), w~której zastosowano standardowe oznaczenia:
+\begin{itemize}
+    \item \textbf{R (\textit{Responsible})} --- rola bezpośrednio wykonująca dane zadanie,
+    \item \textbf{A (\textit{Accountable})} --- pojedyncza rola rozliczalna, zatwierdzająca wykonanie i~ponosząca odpowiedzialność za rezultat,
+    \item \textbf{C (\textit{Consulted})} --- rola konsultowana, dostarczająca wiedzy eksperckiej lub wsadu analitycznego przed podjęciem decyzji,
+    \item \textbf{I (\textit{Informed})} --- rola informowana o~wynikach lub statusie zadania.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Macierz odpowiedzialności RACI dla procesu zarządzania incydentami w „Neobanku X”}
+\label{tab:macierz-raci}
+\tablefont
+\begin{tabularx}{\textwidth}{@{}Y C{0.9cm} C{0.8cm} C{0.9cm} C{1.25cm} C{1.0cm} C{0.85cm} C{1.15cm} C{1.1cm}@{}}
+\toprule
+\textbf{Etap / działanie w procesie} &
+\textbf{SOC} &
+\textbf{IC} &
+\textbf{CISO} &
+\textbf{IT/Cloud} &
+\textbf{Fraud} &
+\textbf{IOD} &
+\textbf{Compl.} &
+\textbf{Zarząd} \\
+\midrule
+Monitoring 24/7, wykrywanie i~\textit{triage} &
+R & I & A & C & C & -- & -- & -- \\
+\addlinespace[2pt]
+Rejestracja i~klasyfikacja priorytetu (P1--P4) &
+R & A & I & C & C & I & I & -- \\
+\addlinespace[2pt]
+Ocena progów DORA i~naruszenia RODO &
+C & C & A & C & C & R & R & I \\
+\addlinespace[2pt]
+Ograniczanie (blokady kont, izolacja chmury) &
+R & A & I & R & R & -- & -- & -- \\
+\addlinespace[2pt]
+Zabezpieczenie materiału dowodowego &
+R & A & I & R & C & C & C & -- \\
+\addlinespace[2pt]
+Eliminacja przyczyny i~odtwarzanie usług &
+C & A & I & R & I & -- & -- & I \\
+\addlinespace[2pt]
+Raportowanie DORA do KNF (4~h / 72~h / 1~m.) &
+C & C & A & C & I & C & R & I \\
+\addlinespace[2pt]
+Zgłoszenie naruszenia do UODO (72~h) &
+C & C & C & C & I & R/A & C & I \\
+\addlinespace[2pt]
+Komunikacja kryzysowa z~klientami i~BCP &
+I & C & R & C & C & C & C & A \\
+\addlinespace[2pt]
+Analiza RCA, \textit{Lessons Learned} i~raport końcowy &
+C & R & A & C & C & C & C & I \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \section{Klasyfikacja, priorytetyzacja i eskalacja incydentów}\label{sec:klasyfikacja-eskalacja}
+
+Jednolita taksonomia oraz obiektywna macierz priorytetyzacji pozwalają analitykom SOC w~ciągu pierwszych minut od wykrycia incydentu podjąć powtarzalną decyzję dotyczącą skali zaangażowania zasobów, ścieżki eskalacji oraz uruchomienia procedur raportowania regulacyjnego.
 
 \subsection{Kategorie i taksonomia incydentów bezpieczeństwa}\label{subsec:kategorie-incydentow}
 
+Dla potrzeb ewidencji, statystyki oraz doboru właściwych playbooków przyjęto w~„Neobanku X” siedem głównych kategorii incydentów dostosowanych do środowiska chmurowo-mobilnego:
+\begin{enumerate}
+    \item \textbf{K1 --- Przejęcie konta i~oszustwa cyfrowe (ATO / Phishing)} --- kampanie phishingowe i~smishingowe wymierzone w~klientów banku, wyłudzenia danych uwierzytelniających, przejęcia sesji aplikacji mobilnej oraz nieautoryzowane transakcje płatnicze.
+    \item \textbf{K2 --- Złośliwe oprogramowanie i~ransomware} --- infekcje stacji roboczych pracowników lub węzłów infrastruktury chmurowej, próby szyfrowania zasobów bądź wymuszeń połączonych z~eksfiltracją danych.
+    \item \textbf{K3 --- Naruszenie dostępności i~ataki na infrastrukturę (DDoS / Awarie)} --- przeciążenia bramy API, błędy wdrożeniowe oraz awarie chmury powodujące niedostępność aplikacji mobilnej lub opóźnienia w~realizacji płatności.
+    \item \textbf{K4 --- Naruszenie poufności i~wyciek danych} --- nieuprawniony dostęp do baz klientów, dokumentów KYC, danych transakcyjnych, logów zawierających dane wrażliwe lub wyciek kodu i~sekretów.
+    \item \textbf{K5 --- Błędy konfiguracji i~kompromitacja poświadczeń} --- niezamierzone wystawienie usług chmurowych lub magazynów obiektowych, wyciek kluczy API, tokenów CI/CD bądź naruszenie uprawnień w~IAM/KMS.
+    \item \textbf{K6 --- Incydenty w~łańcuchu dostaw ICT} --- naruszenia bezpieczeństwa lub długotrwałe awarie po stronie zewnętrznych dostawców (procesor kart płatniczych, operator KYC, dostawca chmury, bramka SMS).
+    \item \textbf{K7 --- Zagrożenia wewnętrzne (\textit{Insider Threat}) i~nadużycie uprawnień} --- nieuprawnione przeglądanie lub wynoszenie danych objętych tajemnicą bankową przez personel wewnętrzny albo współpracowników zewnętrznych.
+\end{enumerate}
+
 \subsection{Macierz oceny wpływu, pilności i priorytetyzacji}\label{subsec:macierz-priorytetyzacji}
+
+Priorytet incydentu wyznaczany jest jako funkcja dwóch wymiarów: \textbf{wpływu biznesowo-regulacyjnego} (określanego przez klasę dotkniętych zasobów z~tabeli~\ref{tab:kluczowe-zasoby}, liczbę poszkodowanych klientów oraz potencjalne skutki finansowe lub wyciek danych) oraz \textbf{pilności} (tempa rozprzestrzeniania się incydentu i~okna czasowego pozostałego do powstania nieodwracalnych strat).
+
+Przyjęto trzy poziomy wpływu (\textit{Wysoki}, \textit{Średni}, \textit{Niski}) oraz trzy poziomy pilności (\textit{Wysoka}, \textit{Średnia}, \textit{Niska}), których złożenie wyznacza cztery poziomy priorytetu operacyjnego od \textbf{P1 (Krytyczny)} do \textbf{P4 (Niski)}, jak pokazano w~tabeli~\ref{tab:macierz-priorytetow-siatka}.
+
+\begin{table}[H]
+\centering
+\caption{Macierz wyznaczania priorytetu incydentu na podstawie wpływu i pilności}
+\label{tab:macierz-priorytetow-siatka}
+\tablefont
+\begin{tabularx}{0.85\textwidth}{@{}L{3.8cm} Z Z Z@{}}
+\toprule
+\textbf{Wpływ \textbackslash~Pilność} & \textbf{Pilność wysoka} & \textbf{Pilność średnia} & \textbf{Pilność niska} \\
+\midrule
+\textbf{Wpływ wysoki} (zasoby Tier~1, dane RODO, masowe ATO) &
+\textbf{P1 (Krytyczny)} &
+\textbf{P1 (Krytyczny)} &
+\textbf{P2 (Wysoki)} \\
+\addlinespace[2pt]
+\textbf{Wpływ średni} (zasoby Tier~2, ograniczona grupa klientów) &
+\textbf{P2 (Wysoki)} &
+\textbf{P2 (Wysoki)} &
+\textbf{P3 (Średni)} \\
+\addlinespace[2pt]
+\textbf{Wpływ niski} (zasoby Tier~3, środowiska testowe) &
+\textbf{P3 (Średni)} &
+\textbf{P4 (Niski)} &
+\textbf{P4 (Niski)} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Każdemu poziomowi priorytetu przypisano jednoznaczne docelowe czasy reakcji (SLA), częstotliwość raportowania wewnętrznego oraz obowiązkową weryfikację kryteriów regulacyjnych (tabela~\ref{tab:sla-priorytety}).
+
+\begin{table}[H]
+\centering
+\caption{Poziomy priorytetów incydentów, wymagane czasy reakcji (SLA) oraz powiązanie z wymogami regulacyjnymi}
+\label{tab:sla-priorytety}
+\tablefont
+\begin{tabularx}{\textwidth}{@{}L{2.3cm} Y L{2.5cm} L{2.4cm} L{3.2cm}@{}}
+\toprule
+\textbf{Priorytet} & \textbf{Charakterystyka przykładowa} & \textbf{Czas podjęcia reakcji (SLA)} & \textbf{Częstotliwość aktualizacji} & \textbf{Kwalifikacja DORA / RODO} \\
+\midrule
+\textbf{P1 --- Krytyczny} &
+Niedostępność aplikacji mobilnej/API, aktywny atak ransomware, wyciek bazy KYC, masowe ATO &
+Do 15~min &
+Co 30~min &
+Obowiązkowa natychmiastowa ocena progu poważnego incydentu DORA i~RODO \\
+\addlinespace[3pt]
+\textbf{P2 --- Wysoki} &
+Awaria komponentu Tier~2, pojedyncze potwierdzone ATO z~utratą środków, istotny incydent u~dostawcy ICT &
+Do 30~min &
+Co 2~h &
+Weryfikacja progów DORA (w~razie eskalacji skali) i~ocena ryzyka RODO \\
+\addlinespace[3pt]
+\textbf{P3 --- Średni} &
+Zainfekowana stacja biurowa bez dostępu do sieci produkcyjnej, zablokowana próba skanowania API &
+Do 4~h &
+Raz na 24~h &
+Wpis do rejestru wewnętrznego; zazwyczaj poniżej progu raportowania zewnętrznego \\
+\addlinespace[3pt]
+\textbf{P4 --- Niski} &
+Drobne naruszenia polityk bez wpływu na usługi i~dane, fałszywe lub odparte incydenty niskiego ryzyka &
+Do 24~h &
+Przy zamknięciu &
+Wyłącznie ewidencja w~rejestrze incydentów na potrzeby statystyki SZBI \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \subsection{Ścieżki eskalacji funkcjonalnej i hierarchicznej}\label{subsec:sciezki-eskalacji}
 
+W~modelu operacyjnym „Neobanku X” rozróżnia się dwa uzupełniające się mechanizmy eskalacji:
+\begin{itemize}
+    \item \textbf{Eskalacja funkcjonalna (pozioma)} --- polega na włączeniu specjalistów domenowych posiadających uprawnienia i~wiedzę niezbędną do opanowania incydentu. Analityk SOC (Tier~1) przekazuje zdarzenia wykraczające poza rutynową obsługę do Kierownika Incydentu (IC) i~analityków CSIRT (Tier~2), którzy angażują odpowiednio zespół Cloud/DevOps (izolacja mikroserwisów i~zbieranie migawek), zespół antyfraudowy (blokada transakcji i~kart), zewnętrznego dostawcę ICT (w~ramach uzgodnionych kanałów SLA) albo IOD i~Compliance (ocena naruszeń danych i~progów DORA).
+    \item \textbf{Eskalacja hierarchiczna (pionowa)} --- polega na informowaniu wyższych szczebli zarządzania w~celu uzyskania akceptacji dla decyzji o~wysokim ryzyku biznesowym lub uruchomienia reżimu kryzysowego:
+    \begin{itemize}
+        \item przy priorytecie \textbf{P1}: natychmiastowe powiadomienie IC i~CISO (do 15~minut od klasyfikacji) oraz Zarządu Banku (do 1~godziny, a~przy potencjalnym spełnieniu kryteriów poważnego incydentu DORA --- niezwłocznie),
+        \item przy priorytecie \textbf{P2}: powiadomienie IC w~ciągu 30~minut oraz raport informacyjny do CISO w~ciągu 2~godzin,
+        \item \textbf{eskalacja automatyczna}: przekroczenie połowy okna czasowego przewidzianego na opanowanie incydentu lub pojawienie się oznak rozprzestrzeniania zagrożenia na zasoby \textit{Tier~1} powoduje automatyczne podniesienie priorytetu o~jeden poziom i~uruchomienie ścieżki P1.
+    \end{itemize}
+\end{itemize}
+
 \section{Zasady komunikacji wewnętrznej i zewnętrznej}\label{sec:zasady-komunikacji}
+
+Przejrzyste zasady komunikacji ograniczają ryzyko chaosu informacyjnego, chronią poufność szczegółów podatności w~trakcie trwania ataku oraz zapewniają dotrzymanie ustawowych terminów raportowania.
 
 \subsection{Komunikacja wewnętrzna i kanały awaryjne}\label{subsec:komunikacja-wewnetrzna}
 
+Podczas obsługi incydentów P1 i~P2 komunikacja wewnętrzna jest scentralizowana w~dedykowanym wirtualnym pokoju incydentowym (\textit{war room}), prowadzonym w~dwóch oddzielnych wątkach: kanale operacyjno-technicznym (SOC, IC, Cloud/IT, Antifraud) oraz kanale koordynacyjno-zarządczym (IC, CISO, IOD, Compliance, Zarząd). Wszystkie kluczowe decyzje oraz zmiany statusu są odnotowywane chronologicznie w~karcie incydentu.
+
+Ponieważ infrastruktura chmurowa, korporacyjna poczta elektroniczna lub firmowy komunikator mogą zostać skompromitowane lub unieruchomione podczas ataku (np. w~scenariuszu ransomware opisanym w~rozdziale~\ref{ch:playbooki-operacyjne}), „Neobank X” utrzymuje niezależne \textbf{kanały komunikacji awaryjnej (\textit{out-of-band})}:
+\begin{itemize}
+    \item szyfrowany komunikator kryzysowy zainstalowany na zarządzanych urządzeniach mobilnych członków CSIRT, CISO, IOD i~Zarządu, odseparowany od korporacyjnego systemu uwierzytelniania (SSO),
+    \item zapasowy mostek telekonferencyjny oraz awaryjne skrzynki pocztowe utrzymywane w~odrębnej domenie technicznej,
+    \item zaszyfrowana, dostępna w~trybie offline lista kontaktów alarmowych do kluczowych pracowników banku, organów nadzoru oraz zespołów reagowania dostawców zewnętrznych.
+\end{itemize}
+
 \subsection{Raportowanie do organów nadzorczych i regulatorów (KNF, CSIRT, UODO)}\label{subsec:raportowanie-regulatorzy}
 
+Wszystkie zgłoszenia zewnętrzne do regulatorów przechodzą sformalizowaną ścieżkę przygotowania (wkład techniczny CSIRT/IT), weryfikacji merytoryczno-prawnej (Compliance/IOD) oraz zatwierdzenia (CISO/IOD). Obowiązujące reżimy raportowe obejmują:
+\begin{itemize}
+    \item \textbf{Raportowanie do KNF (oraz właściwego zespołu CSIRT zgodnie z~krajowym porządkiem wdrożenia DORA)} --- dla incydentów sklasyfikowanych jako poważne incydenty związane z~ICT \cite{dora2022}. Zegary raportowe liczone są od chwili stwierdzenia incydentu ($t_0$) i~klasyfikacji ($t_c$):
+    \begin{itemize}
+        \item \textit{zgłoszenie wstępne} ($\le 4\text{ h}$ od klasyfikacji $t_c$ i~$\le 24\text{ h}$ od wykrycia $t_0$) --- zawiera podstawowe dane o~incydencie, wstępny opis skutków i~szacowaną skalę,
+        \item \textit{raport pośredni} ($\le 72\text{ h}$ od zgłoszenia wstępnego) --- aktualizuje ocenę techniczną, liczbę dotkniętych klientów/transakcji, wdrożone działania ograniczające oraz status przywracania usług,
+        \item \textit{raport końcowy} ($\le 1\text{ miesiąca}$ od raportu pośredniego) --- przedstawia wyniki analizy RCA, ostateczne skutki finansowe i~operacyjne oraz plan działań naprawczych.
+    \end{itemize}
+    \item \textbf{Raportowanie do Prezesa UODO (RODO)} --- jeżeli incydent wiąże się z~naruszeniem ochrony danych osobowych niosącym ryzyko dla praw lub wolności osób fizycznych \cite{rodo2016}, IOD w~terminie do \textbf{72~godzin} od stwierdzenia naruszenia przekazuje zgłoszenie w~trybie art.~33 RODO. Gdy w~chwili upływu 72~godzin analiza śledcza nadal trwa, dopuszczalne jest przekazanie informacji w~etapach bez zbędnej zwłoki.
+    \item \textbf{Współpraca z~organami ścigania i~sektorowymi CSIRT} --- w~przypadku ataków o~znamionach przestępstwa (np. zorganizowane kampanie phishingowe, żądanie okupu ransomware) dział prawny w~porozumieniu z~CISO przekazuje zawiadomienie do odpowiednich służb wraz z~zabezpieczonym materiałem dowodowym (łańcuch dowodowy z~rozdziału~\ref{sec:material-dowodowy}).
+\end{itemize}
+
 \subsection{Komunikacja kryzysowa z klientami i mediami}\label{subsec:komunikacja-klienci}
+
+Komunikacja z~klientami „Neobanku X” w~sytuacji kryzysowej musi jednocześnie spełniać wymogi informacyjne DORA (gdy poważny incydent oddziałuje na interesy finansowe klientów) oraz art.~34 RODO (gdy naruszenie danych osobowych powoduje wysokie ryzyko dla osób fizycznych). W~środowisku \textit{digital-only} obowiązują w~tym zakresie następujące zasady:
+\begin{itemize}
+    \item \textbf{Dobór bezpiecznych kanałów} --- podstawowym kanałem są powiadomienia wewnątrz aplikacji mobilnej (\textit{in-app} / push) oraz oficjalna strona statusu usług; w~razie niedostępności aplikacji lub konieczności indywidualnego zawiadomienia (art.~34 RODO) wykorzystywane są wiadomości e-mail i~SMS z~zastrzeżeniem zakazu umieszczania w~SMS-ach aktywnych linków do logowania, aby nie ułatwiać przestępcom podszywania się pod komunikaty banku.
+    \item \textbf{Przejrzystość i~wskazówki ochronne} --- komunikat przygotowywany wspólnie przez IOD, CISO i~obsługę klienta powinien w~prosty sposób opisywać charakter zdarzenia, wskazane ryzyka oraz konkretne kroki zalecane użytkownikom (np. zmianę hasła, przegląd zaufanych urządzeń, zastrzeżenie numeru PESEL lub dokumentu tożsamości, kontakt wyłącznie przez oficjalny numer infolinii).
+    \item \textbf{Zasada „jednego głosu” w~relacjach z~mediami} --- wszelkie zapytania medialne oraz oświadczenia publiczne (\textit{holding statements}) obsługuje wyłącznie upoważniony rzecznik prasowy lub Zarząd Banku na podstawie faktów zweryfikowanych przez CISO i~dział prawny. Pracownicy operacyjni nie komentują incydentów publicznie ani nie ujawniają szczegółów podatności technicznych przed ich trwałym usunięciem.
+\end{itemize}
