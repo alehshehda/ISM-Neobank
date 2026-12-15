@@ -38,13 +38,13 @@ Bank krajowy podlegający nadzorowi Komisji Nadzoru Finansowego (KNF) \\
 Model działania &
 Usługi świadczone wyłącznie w kanałach cyfrowych: aplikacja mobilna i interfejsy API, bez placówek stacjonarnych \\
 Skala &
-Ok. 0.5-1 mln klientów indywidualnych \\
+Ok. 500~tys. klientów indywidualnych (aplikacji mobilnej) \\
 Infrastruktura &
-Publiczna chmura, architektura mikroserwisowa, dostępność całodobowa \\
+Publiczna chmura (IaaS/PaaS), architektura mikroserwisowa, dostępność całodobowa \\
 Dostawcy zewnętrzni &
 Przetwarzanie płatności kartowych, weryfikacja tożsamości (KYC), usługi chmurowe, wysyłka SMS i powiadomień, integracja z systemami płatności natychmiastowych \\
 Organizacja bezpieczeństwa &
-Zespół SOC działający w trybie 24/7, CISO, inspektor ochrony danych (IOD), zespół zgodności (compliance), zespół antyfraudowy \\
+Zespół SOC/CSIRT (L1/L2/L3) działający w trybie 24/7, CISO, inspektor ochrony danych (IOD), zespół zgodności (compliance), zespół antyfraudowy \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -62,7 +62,7 @@ Praca obejmuje:
 
 Poza zakresem pracy pozostają:
 \begin{itemize}
-    \item wdrożenie technicznych narzędzi klasy SIEM/SOAR,
+    \item implementacja kodu aplikacji bankowej oraz komercyjne wdrożenie technicznych narzędzi klasy SIEM/SOAR,
     \item szczegółowa analiza śledcza złośliwego oprogramowania,
     \item zagadnienia ciągłości działania i odtwarzania po awarii wykraczające poza obszar reagowania na incydenty,
     \item pełna analiza prawna wykraczająca poza wymogi dotyczące zarządzania incydentami.
@@ -72,18 +72,32 @@ Poza zakresem pracy pozostają:
 
 W pracy przyjęto następujące założenia i ograniczenia:
 \begin{itemize}
-    \item profil „Neobank X” jest hipotetyczny, a wnioski należy traktować jako propozycję modelu wymagającą adaptacji do konkretnej organizacji,
-    \item studium przypadku ma charakter symulowany, ponieważ dane o rzeczywistych incydentach instytucji finansowych nie są publicznie dostępne; scenariusz opracowano w oparciu o publicznie znane techniki ataków,
+    \item profil „Neobank X” jest hipotetycznym modelem referencyjnym średniej wielkości podmiotu typu fintech, a wnioski należy traktować jako propozycję modelu wymagającą adaptacji do konkretnej organizacji,
+    \item brak dostępu do produkcyjnych środowisk i danych rzeczywistych banków sprawia, że studium przypadku ma charakter symulowany i opiera się na danych syntetycznych oraz publicznie znanych technikach ataków,
+    \item szczegółowe playbooki operacyjne ograniczono do dwóch najbardziej reprezentatywnych wektorów zagrożeń dla neobanku: kampanii phishingowej z przejęciem konta (ATO) oraz ataku typu ransomware,
     \item stan prawny przyjęto na dzień 1 listopada 2026 r.; późniejsze zmiany regulacji nie zostały uwzględnione,
     \item organizacja dysponuje funkcjami i rolami wskazanymi w tabeli \ref{tab:profil}.
+\end{itemize}
+
+\subsection{Układ dokumentu}\label{subsec:uklad-dokumentu}
+
+Dokument został podzielony na sześć rozdziałów merytorycznych oraz załącznik zawierający gotowe wzory formularzy:
+\begin{itemize}
+    \item \textbf{Rozdział~\ref{ch:wstep}} przedstawia uzasadnienie podjęcia tematu, problem projektowy, cel, zakres i~ograniczenia pracy, układ dokumentu oraz charakterystykę referencyjną „Neobanku X” wraz z~architekturą środowiska IT i~klasyfikacją kluczowych zasobów.
+    \item \textbf{Rozdział~\ref{ch:wymogi-regulacyjne}} omawia rolę zarządzania incydentami w~SZBI, standardy międzynarodowe (ISO/IEC~27035, NIST~SP~800-61, ISO/IEC~27037/27042) oraz wiążące regulacje sektora finansowego (DORA, RODO, Rekomendacja~D KNF, PSD2 i~Ustawa o~KSC).
+    \item \textbf{Rozdział~\ref{ch:organizacja-procesu}} definiuje architekturę procesu zarządzania incydentami, Główny Plan Reagowania (IRP), strukturę zespołu SOC/CSIRT z~macierzą RACI, klasyfikację i~eskalację incydentów (P1--P4) oraz zasady komunikacji wewnętrznej, regulacyjnej i~kryzysowej.
+    \item \textbf{Rozdział~\ref{ch:playbooki-operacyjne}} zawiera dwa szczegółowe playbooki operacyjne (phishing/ATO oraz ransomware), wzór rejestru incydentów wraz z~przykładowymi zgłoszeniami oraz procedurę zabezpieczania materiału dowodowego (\textit{Chain of Custody}).
+    \item \textbf{Rozdział~\ref{ch:studium-przypadku}} weryfikuje opracowany proces na symulowanym studium przypadku ataku ransomware na środowisko chmurowe neobanku, prezentując analizę przyczyn źródłowych (RCA), proces \textit{Lessons Learned} oraz wyliczenie wskaźników skuteczności (MTTD, MTTC, MTTR).
+    \item \textbf{Rozdział~\ref{ch:podsumowanie}} podsumowuje zrealizowane prace, formułuje wnioski końcowe oraz wskazuje kierunki dalszego rozwoju procesu.
+    \item \textbf{Załącznik~\ref{app:szablony-formularzy}} udostępnia szablony karty zgłoszenia incydentu, formularza łańcucha dowodowego oraz raportu poincydentowego.
 \end{itemize}
 
 
 \subsection{Profil działalności i model operacyjny}\label{subsec:profil-dzialalnosci}
 
-Analizowana instytucja --- „Neobank X” --- funkcjonuje jako bank krajowy działający na rynku polskim i~podlegający nadzorowi Komisji Nadzoru Finansowego (KNF). W~przeciwieństwie do banków tradycyjnych organizacja nie utrzymuje sieci placówek stacjonarnych ani własnej sieci bankomatów, realizując model biznesowy typu \textit{digital-only}. Całość relacji z~klientem --- od zdalnej rejestracji i~weryfikacji tożsamości (KYC), przez codzienną obsługę rachunków, aż po zgłaszanie reklamacji --- odbywa się za pośrednictwem kanałów cyfrowych, przede wszystkim aplikacji mobilnej oraz interfejsów API.
+Analizowana instytucja --- „Neobank X” --- funkcjonuje jako średniej wielkości podmiot fintech posiadający status banku krajowego na rynku polskim i~europejskim oraz podlegający nadzorowi Komisji Nadzoru Finansowego (KNF). W~przeciwieństwie do banków tradycyjnych organizacja nie utrzymuje sieci placówek stacjonarnych ani własnej sieci bankomatów, realizując model biznesowy typu \textit{digital-only}. Całość relacji z~klientem --- od zdalnej rejestracji i~weryfikacji tożsamości (KYC), przez codzienną obsługę rachunków, aż po zgłaszanie reklamacji --- odbywa się za pośrednictwem kanałów cyfrowych, przede wszystkim aplikacji mobilnej oraz interfejsów API.
 
-Bank obsługuje portfel liczący od ok. 500~tys. do 1~mln klientów indywidualnych, oferując standardowy zestaw usług bankowości detalicznej: prowadzenie rachunków bieżących i~walutowych, wydawanie i~obsługę kart płatniczych, realizację przelewów krajowych i~natychmiastowych oraz usługi wymiany walut i~płatności mobilnych. Charakterystyczną cechą działalności jest wysoka dynamika transakcyjna przy relatywnie niewielkich zespołach wewnętrznych, co wymusza wysoki stopień automatyzacji procesów operacyjnych i~obsługi klienta.
+Bank obsługuje portfel liczący około 500~tys. klientów indywidualnych korzystających z~aplikacji mobilnej, oferując standardowy zestaw usług bankowości detalicznej: prowadzenie rachunków bieżących i~walutowych, wydawanie i~obsługę kart płatniczych, realizację przelewów krajowych i~natychmiastowych oraz usługi wymiany walut i~płatności mobilnych. Charakterystyczną cechą działalności jest wysoka dynamika transakcyjna przy relatywnie niewielkich zespołach wewnętrznych, co wymusza wysoki stopień automatyzacji procesów operacyjnych i~obsługi klienta.
 
 Model operacyjny neobanku opiera się na trzech filarach, które bezpośrednio kształtują profil ryzyka oraz wymagania wobec procesu zarządzania incydentami:
 \begin{itemize}
@@ -99,9 +113,9 @@ Model operacyjny neobanku opiera się na trzech filarach, które bezpośrednio k
 \begin{itemize}
     \item \textbf{Warstwa kliencka (kanały dostępu)} --- podstawowym punktem styku z~użytkownikiem jest natywna aplikacja mobilna dla systemów Android i~iOS, uzupełniona o~lekki portal webowy o~ograniczonej funkcjonalności. Aplikacja mobilna realizuje silne uwierzytelnianie klienta (SCA) zgodnie z~wymogami dyrektywy PSD2, wykorzystuje powiązanie z~zaufanym urządzeniem (\textit{device binding}), biometrię oraz mechanizmy utrudniające analizę i~manipulację po stronie klienta (m.in. wiązanie certyfikatu TLS oraz detekcję urządzeń po modyfikacji typu \textit{root}/\textit{jailbreak}).
     \item \textbf{Warstwa brzegowa i~zarządzania API} --- cały ruch przychodzący przechodzi przez warstwę ochrony brzegowej obejmującą ochronę przed atakami DDoS, zaporę aplikacji webowych (WAF) oraz bramę API (\textit{API Gateway}). Na tym poziomie weryfikowane są tokeny sesyjne i~uprawnienia w~oparciu o~centralny system zarządzania tożsamością i~dostępem (IAM), który obsługuje zarówno sesje klientów, jak i~interfejsy otwartej bankowości (PSD2).
-    \item \textbf{Warstwa aplikacyjna w~chmurze publicznej} --- logika biznesowa działa w~architekturze mikroserwisowej, w~oparciu o~kontenery i~orkiestrację w~chmurze publicznej w~układzie wielostrefowym (\textit{Multi-AZ}). Poszczególne domeny --- obsługa rachunków, przelewy, autoryzacja kart, procesy KYC oraz bramka powiadomień --- funkcjonują jako odizolowane usługi komunikujące się poprzez wewnętrzne API i~kolejki zdarzeń. Środowiska deweloperskie, testowe i~produkcyjne są rozdzielone logicznie i~sieciowo.
-    \item \textbf{Warstwa danych i~system księgowy (\textit{core banking})} --- kluczowe rejestry finansowe i~dane klientów przechowywane są w~relacyjnych bazach danych z~replikacją synchroniczną między strefami dostępności oraz regularnie tworzonymi, odizolowanymi kopiami zapasowymi. Dane w~spoczynku szyfrowane są z~wykorzystaniem chmurowego systemu zarządzania kluczami (KMS) oraz sprzętowych modułów bezpieczeństwa (HSM), chroniących klucze kryptograficzne wykorzystywane m.in. w~procesach płatniczych.
-    \item \textbf{Warstwa monitoringu, detekcji i~integracji zewnętrznych} --- wszystkie komponenty chmurowe, bramy API oraz stacje robocze pracowników przekazują zdarzenia i~dzienniki systemowe do centralnej platformy SIEM obsługiwanej przez zespół SOC 24/7. Stacje końcowe i~węzły obliczeniowe chronione są przez agentów EDR, a~strumień transakcji analizowany jest w~czasie rzeczywistym przez silnik antyfraudowy. Komunikacja z~zewnętrznymi dostawcami (procesor kart, dostawca KYC, bramki SMS/push, systemy płatności natychmiastowych) odbywa się przez dedykowane, uwierzytelniane kanały API.
+    \item \textbf{Warstwa aplikacyjna w~chmurze publicznej} --- logika biznesowa działa w~architekturze mikroserwisowej w~chmurze publicznej (w~modelach IaaS oraz PaaS), w~oparciu o~kontenery i~orkiestrację w~układzie wielostrefowym (\textit{Multi-AZ}). Poszczególne domeny --- obsługa rachunków, przelewy, autoryzacja kart, procesy KYC oraz bramka powiadomień --- funkcjonują jako odizolowane usługi komunikujące się poprzez wewnętrzne API i~kolejki zdarzeń. Środowiska deweloperskie, testowe i~produkcyjne są rozdzielone logicznie i~sieciowo.
+    \item \textbf{Warstwa danych i~system księgowy (\textit{core banking})} --- kluczowe rejestry finansowe i~dane klientów przechowywane są w~relacyjnych bazach danych z~replikacją synchroniczną między strefami dostępności oraz regularnie tworzonymi, niezmiennymi i~odizolowanymi kopiami zapasowymi (\textit{immutable backups}). Dane w~spoczynku szyfrowane są z~wykorzystaniem chmurowego systemu zarządzania kluczami (KMS) oraz sprzętowych modułów bezpieczeństwa (HSM), chroniących klucze kryptograficzne wykorzystywane m.in. w~procesach płatniczych.
+    \item \textbf{Warstwa monitoringu, detekcji i~integracji zewnętrznych} --- wszystkie komponenty chmurowe, bramy API oraz stacje robocze pracowników przekazują zdarzenia i~dzienniki systemowe do centralnej platformy SIEM obsługiwanej przez zespół SOC 24/7 i~wspomaganej przez narzędzia klasy SOAR/ITSM do ewidencji zgłoszeń i~śledzenia SLA. Stacje końcowe i~węzły obliczeniowe chronione są przez agentów EDR/XDR oraz mechanizmy bezpieczeństwa chmury (CSPM/CWPP), a~strumień transakcji analizowany jest w~czasie rzeczywistym przez system antyfraudowy (FDS). Komunikacja z~zewnętrznymi dostawcami (procesor kart, dostawca KYC, bramki SMS/push, systemy płatności natychmiastowych) odbywa się przez dedykowane, uwierzytelniane kanały API.
 \end{itemize}
 
 Taka konstrukcja środowiska zapewnia wysoką elastyczność wdrożeń oraz skalowalność, lecz jednocześnie implikuje specyficzne wektory zagrożeń. Rozproszona komunikacja API, zależność od zewnętrznych dostawców oraz dominacja kanału mobilnego sprawiają, że głównym obszarem ryzyka stają się kampanie phishingowe i~przejęcia kont klientów (ATO), jak również ataki na infrastrukturę chmurową i~łańcuch dostaw (np. ransomware lub kompromitacja poświadczeń). Scenariusze te stanowią podstawę do opracowania playbooków operacyjnych w~rozdziale~\ref{ch:playbooki-operacyjne}.
