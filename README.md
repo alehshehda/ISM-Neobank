@@ -5,13 +5,11 @@
 
 Project documentation for the **Information Security Management** course (*Zarządzanie bezpieczeństwem informacji*) at Wrocław University of Science and Technology, Faculty of Information and Communication Technology (Cybersecurity).
 
-## Authors
+## Overview
 
-- Aleh Shehda (272277)
-- Aliaksei Lapachuk (276711)
-- Maksym Buhai (276592)
-
-**Supervisor:** dr inż. Tomasz Krzysztof Janiczek
+- **Regulatory & Normative Alignment:** Mapping incident management requirements for a digital banking environment against applicable standards and regulations.
+- **Incident Response Plan (IRP):** Organizational structure, escalation paths, roles, and operational incident classification.
+- **Playbooks, Case Study & KPIs:** Actionable response playbooks, evidence-handling forms, incident metrics, and a simulated response walkthrough.
 
 ## Repository Structure
 
@@ -19,7 +17,7 @@ Project documentation for the **Information Security Management** course (*Zarz�
 main.tex                              main LaTeX document file
 .github/
   workflows/
-    compile.yml                       automated PDF build and release workflow
+    compile.yml                       automated PDF build, Pages, and release workflow
 config/
   metadata.tex                        document metadata and optional section toggles
   theme-pwr.tex                       WUST visual theme and colors
@@ -43,6 +41,14 @@ images/                               figures and diagrams
 logos/                                university logos
 ```
 
+## Authors
+
+- Aleh Shehda
+- Aliaksei Lapachuk
+- Maksym Buhai
+
+**Supervisor:** dr inż. Tomasz Krzysztof Janiczek
+
 ## Build
 
-The document is automatically compiled to `ISM-Neobank.pdf` and published to GitHub Releases and GitHub Pages via the GitHub Actions CI/CD workflow (`.github/workflows/compile.yml`) on every push to `main`.
+The PDF is compiled automatically to `ISM-Neobank.pdf` via [`.github/workflows/compile.yml`](.github/workflows/compile.yml) (using [`alehshehda/latex-workflows`](https://github.com/alehshehda/latex-workflows)) when LaTeX sources change, updating the `latest` release and GitHub Pages.
