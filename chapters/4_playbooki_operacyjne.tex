@@ -373,6 +373,58 @@ Analiza powyższych przykładów pokazuje praktyczną wartość wielowymiarowej 
 
 \section{Procedura zabezpieczania materiału dowodowego}\label{sec:material-dowodowy}
 
+W~sektorze bankowym skuteczne reagowanie na incydent nie kończy się na przywróceniu dostępności usług. Zabezpieczony materiał dowodowy stanowi podstawę do rzetelnego przeprowadzenia analizy przyczyn źródłowych (RCA), wykazania należytej staranności przed KNF i~Prezesem UODO, dochodzenia roszczeń wobec dostawców lub ubezpieczycieli, a~także przekazania wiarygodnego materiału organom ścigania. Procedurę w~„Neobanku X” oparto na wytycznych norm \textbf{ISO/IEC~27037} \cite{iso27037} (identyfikacja, zbieranie, akwizycja i~zabezpieczanie dowodów cyfrowych) oraz \textbf{ISO/IEC~27042} \cite{iso27042} (analiza i~interpretacja dowodów).
+
 \subsection{Zasady informatyki śledczej w środowisku chmurowym i mobilnym}\label{subsec:zasady-forensics}
 
+Prowadzenie działań z~zakresu informatyki śledczej (\textit{digital forensics}) w~neobanku typu \textit{cloud-native} wiąże się z~trzema istotnymi wyzwaniami odróżniającymi je od tradycyjnych infrastruktur serwerowych:
+\begin{itemize}
+    \item \textbf{Ulotność zasobów chmurowych i~kontenerowych} --- kontenery oraz węzły w~klastrach skalowanych automatycznie mogą zostać w~ciągu sekund zakończone i~zastąpione nowymi instancjami, co powoduje natychmiastową utratę zawartości pamięci operacyjnej, otwartych połączeń sieciowych i~lokalnych systemów plików. Z~tego względu procedura zabrania pochopnego restartowania lub usuwania zainfekowanych zasobów przed wykonaniem migawki śledczej.
+    \item \textbf{Model współdzielonej odpowiedzialności w~chmurze} --- bank nie ma fizycznego dostępu do serwerów ani nośników dyskowych w~centrum danych dostawcy IaaS/PaaS. Akwizycja odbywa się zatem za pomocą uwierzytelnionych interfejsów API chmury (migawki wolumenów, eksport logów warstwy sterowania) oraz formalnych żądań wsparcia kierowanych do dostawcy w~ramach umów SLA zgodnych z~DORA.
+    \item \textbf{Ograniczona widoczność po stronie urządzeń mobilnych klientów} --- w~przypadku incydentów phishingowych i~ATO bank nie posiada kontroli nad prywatnym smartfonem użytkownika. Podstawowym źródłem materiału dowodowego są więc wiarygodne, zsynchronizowane czasowo logi po stronie serwerowej: dzienniki bramy API, zdarzenia uwierzytelniania IAM/SCA, telemetria antyfraudowa FDS, metadane powiadomień push/SMS oraz zapisy sesji reklamacyjnych.
+\end{itemize}
+
+Zgodnie z~normą ISO/IEC~27037 \cite{iso27037} zbieranie materiału dowodowego realizowane jest w~\textbf{kolejności od danych najbardziej ulotnych do najbardziej trwałych} (\textit{Order of Volatility}), co dla środowiska „Neobanku X” uporządkowano w~tabeli~\ref{tab:ulotnosc-dowodow}.
+
+{\tablefont
+\begin{longtable}{@{}C{1.1cm} L{3.2cm} L{6.7cm} L{3.7cm}@{}}
+\caption{Kolejność zabezpieczania materiału dowodowego według stopnia ulotności w środowisku „Neobanku X”}
+\label{tab:ulotnosc-dowodow} \\
+\toprule
+\textbf{Priorytet} & \textbf{Kategoria danych} & \textbf{Przykładowe źródła i~artefakty w~neobanku} & \textbf{Technika zabezpieczenia} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\footnotesize\textit{Ciąg dalszy tabeli~\ref{tab:ulotnosc-dowodow}}} \\[3pt]
+\toprule
+\textbf{Priorytet} & \textbf{Kategoria danych} & \textbf{Przykładowe źródła i~artefakty w~neobanku} & \textbf{Technika zabezpieczenia} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{4}{r@{}}{\footnotesize\textit{Ciąg dalszy na następnej stronie}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+1 & Pamięć operacyjna i~stan ulotny kontenerów & Zawartość RAM węzłów/VM, lista procesów, deskryptory plików, wstrzyknięte ładunki w~pamięci, zmienne środowiskowe i~tokeny. & Zrzut pamięci na żywo (\textit{live memory dump}), zawieszenie kontenera przed terminacją. \\
+\addlinespace[2pt]
+2 & Stan sieciowy i~sesje aktywne & Aktywne połączenia TCP/TLS, tablice routingu VPC, logi przepływów (\textit{VPC Flow Logs}), aktywne tokeny sesyjne IAM. & Eksport logów przepływów, zrzut stanu bramy API i~WAF. \\
+\addlinespace[2pt]
+3 & Logi warstwy sterowania i~aplikacji & Dzienniki CloudTrail/Audit, logi IAM, KMS, Kubernetes API, logi FDS, bramy API oraz alerty SIEM/EDR. & Niezwłoczny eksport z~SIEM i~chmury z~zabezpieczeniem sumą SHA-256. \\
+\addlinespace[2pt]
+4 & Systemy plików i~wolumeny dyskowe & Wolumeny EBS/dyski maszyn wirtualnych, obrazy kontenerów, zasobniki obiektowe, stacje robocze pracowników. & Migawki wolumenów (\textit{snapshots}) i~kopie binarne (\textit{bit-stream}) z~użyciem blokady zapisu. \\
+\addlinespace[2pt]
+5 & Archiwa, kopie zapasowe i~dowody zewnętrzne & Niezmienne kopie baz danych, nagrania rozmów z~infolinii, zrzuty stron phishingowych, raporty od dostawców ICT. & Zabezpieczenie kopii w~repozytorium WORM, formalne potwierdzenie odbioru. \\
+\end{longtable}
+}
+
 \subsection{Akwizycja dowodów cyfrowych i łańcuch dowodowy (Chain of Custody)}\label{subsec:lancuch-dowodowy}
+
+Aby materiał cyfrowy zachował wartość dowodową (autentyczność, integralność i~powtarzalność wyników analizy zgodnie z~ISO/IEC~27037 i~ISO/IEC~27042 \cite{iso27037,iso27042}), każda operacja pozyskania dowodów w~„Neobanku X” przebiega według pięcioetapowej procedury:
+\begin{enumerate}
+    \item \textbf{Identyfikacja i~izolacja źródła} --- analityk SOC L2/L3 w~porozumieniu z~zespołem Cloud/DevOps identyfikuje zakres zasobów zawierających potencjalne dowody i~izoluje je sieciowo w~sposób minimalizujący modyfikację ich stanu.
+    \item \textbf{Akwizycja do odizolowanego konta śledczego} --- migawki wolumenów, zrzuty pamięci oraz eksporty logów są kopiowane do dedykowanego, odseparowanego sieciowo i~organizacyjnie konta chmurowego (\textit{Forensic Account}), do którego dostęp posiadają wyłącznie upoważnieni specjaliści SOC L3 (zasada najmniejszych uprawnień --- \textit{least privilege}).
+    \item \textbf{Kryptograficzne potwierdzenie integralności} --- bezpośrednio po akwizycji dla każdego pliku lub obrazu dowodowego wyliczana jest kryptograficzna funkcja skrótu \textbf{SHA-256}, zapisywana wraz ze znacznikiem czasu UTC oraz parametrami użytego narzędzia akwizycyjnego.
+    \item \textbf{Przechowywanie w~trybie niezmiennym (WORM)} --- oryginalny pakiet dowodowy deponowany jest w~zasobniku obiektowym z~aktywną blokadą niezmienności (\textit{Object Lock} w~trybie \textit{Compliance/WORM}) oraz szyfrowaniem odrębnym kluczem KMS. Wszelka analiza śledcza prowadzona jest wyłącznie na zweryfikowanej kopii roboczej, nigdy na oryginale.
+    \item \textbf{Dokumentowanie łańcucha dowodowego (\textit{Chain of Custody})} --- każdemu obiektowi dowodowemu nadaje się unikalny identyfikator w~formacie \code{EVD-INC-RRRR-NNNN-XX}, a~cała jego historia od momentu akwizycji aż do utylizacji lub przekazania organom ścigania jest odnotowywana w~formularzu łańcucha dowodowego (załącznik~\ref{app:formularz-dowodowy}).
+\end{enumerate}
+
+Łańcuch dowodowy musi zapewniać pełną, nieprzerwaną odpowiedź na cztery pytania: \textit{kto}, \textit{kiedy} (UTC), \textit{w~jakim celu} oraz \textit{z~jakim wynikiem weryfikacji skrótu SHA-256} miał dostęp do danego dowodu. Przekazanie materiału zewnętrznym podmiotom (np. organom ścigania, biegłym sądowym lub KNF) odbywa się wyłącznie za pisemnym lub kwalifikowanym elektronicznym protokołem zdawczo-odbiorczym, po akceptacji Działu Prawnego i~CISO. Okres retencji materiału dowodowego wynosi co najmniej 5~lat od zakończenia incydentu (lub dłużej, jeżeli wymaga tego toczące się postępowanie nadzorcze albo karne), z~poszanowaniem zasady minimalizacji danych osobowych określonej w~RODO \cite{rodo2016}.

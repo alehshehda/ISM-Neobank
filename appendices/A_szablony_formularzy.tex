@@ -1,7 +1,160 @@
 \chapter{Szablony formularzy i kart incydentów}\label{app:szablony-formularzy}
 
+Niniejszy załącznik zawiera ustandaryzowane szablony operacyjne wspierające realizację procesu zarządzania incydentami w~„Neobanku X”. Formularze zaprojektowano w~sposób zapewniający bezpośrednie odwzorowanie pól centralnego rejestru incydentów (rozdział~\ref{sec:rejestr-incydentow}), procedury zabezpieczania materiału dowodowego (rozdział~\ref{sec:material-dowodowy}) oraz wymogów raportowania wynikających z~rozporządzeń DORA \cite{dora2022} i~RODO \cite{rodo2016}.
+
 \section{Szablon karty zgłoszenia incydentu bezpieczeństwa}\label{app:karta-zgloszenia}
+
+Karta zgłoszenia zakładana jest przez analityka SOC L1 w~platformie ITSM/SOAR natychmiast po potwierdzeniu podejrzenia incydentu (czas stwierdzenia $t_0$) i~aktualizowana na każdym etapie cyklu życia zdarzenia.
+
+{\tablefont
+\begin{longtable}{@{}L{4.5cm} L{10.8cm}@{}}
+\caption{Szablon karty zgłoszenia incydentu bezpieczeństwa „Neobanku X”}
+\label{tab:szablon-karta-zgloszenia} \\
+\toprule
+\textbf{Sekcja / pole formularza} & \textbf{Wartość / wybór do uzupełnienia} \\
+\midrule
+\endfirsthead
+\multicolumn{2}{@{}l}{\footnotesize\textit{Ciąg dalszy tabeli~\ref{tab:szablon-karta-zgloszenia}}} \\[3pt]
+\toprule
+\textbf{Sekcja / pole formularza} & \textbf{Wartość / wybór do uzupełnienia} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{2}{r@{}}{\footnotesize\textit{Ciąg dalszy na następnej stronie}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\multicolumn{2}{@{}l}{\textbf{1. Metryka i~identyfikacja zgłoszenia}} \\*
+\addlinespace[2pt]
+Identyfikator incydentu & \code{INC-RRRR-NNNN} \\
+Źródło zgłoszenia & $\square$~SIEM \quad $\square$~EDR/CWPP \quad $\square$~FDS \quad $\square$~Klient \quad $\square$~Pracownik \quad $\square$~Dostawca ICT \\
+Osoba rejestrująca / Kierownik (IC) & Imię, nazwisko, rola (SOC L1/L2 / IC) \\
+Status incydentu & $\square$~Nowy \quad $\square$~W~analizie \quad $\square$~Ograniczony \quad $\square$~Odtworzony \quad $\square$~Zamknięty \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{2. Oś czasu zdarzenia (format UTC: \code{YYYY-MM-DD HH:MM})}} \\*
+\addlinespace[2pt]
+Czas wystąpienia ($t_{\text{occ}}$) & \code{____-__-__ __:__ UTC} (o~ile znany) \\
+Czas wykrycia / stwierdzenia ($t_0$) & \code{____-__-__ __:__ UTC} \quad (punkt startowy DORA / RODO) \\
+Czas klasyfikacji ($t_c$) & \code{____-__-__ __:__ UTC} \quad (punkt startowy 4~h DORA) \\
+Czas ograniczenia ($t_{\text{cont}}$) / zamknięcia ($t_{\text{res}}$) & $t_{\text{cont}}$: \code{____-__-__ __:__} \quad / \quad $t_{\text{res}}$: \code{____-__-__ __:__} \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{3. Klasyfikacja, zasoby i~playbook}} \\*
+\addlinespace[2pt]
+Kategoria incydentu & $\square$~K1 (ATO/Phishing) \quad $\square$~K2 (Ransomware) \quad $\square$~K3 (DDoS/Awaria) \quad $\square$~K4 (Wyciek) \newline $\square$~K5 (Błąd konf./IAM) \quad $\square$~K6 (Dostawca ICT) \quad $\square$~K7 (Insider) \\
+Priorytet operacyjny & $\square$~P1 (Krytyczny, $\le 15$~min) \quad $\square$~P2 (Wysoki, $\le 30$~min) \quad $\square$~P3 (Średni, $\le 4$~h) \quad $\square$~P4 (Niski, $\le 24$~h) \\
+Dotknięte zasoby i~klasa & Nazwy systemów / mikroserwisów / dostawców; klasa: $\square$~Tier~1 \quad $\square$~Tier~2 \quad $\square$~Tier~3 \\
+Uruchomiony playbook & $\square$~\code{PB-K1-01} \quad $\square$~\code{PB-K2-01} \quad $\square$~Inny / procedura ogólna IRP \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{4. Ocena wpływu i~kwalifikacja regulacyjna}} \\*
+\addlinespace[2pt]
+Skala operacyjna i~finansowa & Liczba klientów: \underline{\hspace{1.4cm}} \quad Transakcje: \underline{\hspace{1.4cm}} \quad Przestój: \underline{\hspace{1.4cm}} \quad Straty (PLN): \underline{\hspace{1.6cm}} \\
+Kwalifikacja DORA (KNF / CSIRT) & $\square$~Poważny incydent ICT \quad $\square$~Poniżej progu \quad Nr zgłoszenia KNF: \underline{\hspace{2.5cm}} \\
+Kwalifikacja RODO (UODO / IOD) & $\square$~Naruszenie danych osobowych \quad $\square$~Zgłoszenie UODO ($\le 72$~h) \quad $\square$~Art.~34 (klienci) \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{5. Opis techniczny, wskaźniki (IoC) i~działania}} \\*
+\addlinespace[2pt]
+Opis zdarzenia i~wektor ataku & Krótki opis przebiegu, dotkniętych kont/komponentów oraz zaobserwowanych objawów. \\
+Wskaźniki kompromitacji (IoC) & Adresy IP, domeny phishingowe, skróty SHA-256 plików, identyfikatory kont/urządzeń. \\
+Podjęte działania ograniczające & Wykaz wdrożonych blokad (IAM, WAF, VPC, karty/przelewy) oraz identyfikatory dowodów \code{EVD-...}. \\
+\end{longtable}
+}
 
 \section{Formularz łańcucha dowodowego (Chain of Custody)}\label{app:formularz-dowodowy}
 
+Formularz stanowi obowiązkową dokumentację każdego zabezpieczonego obiektu dowodowego zgodnie z~normą ISO/IEC~27037 \cite{iso27037}. Wypełniany jest osobno dla każdego pakietu dowodowego (\code{EVD-INC-RRRR-NNNN-XX}) i~przechowywany w~repozytorium śledczym wraz z~materiałem źródłowym.
+
+{\tablefont
+\begin{longtable}{@{}L{4.5cm} L{10.8cm}@{}}
+\caption{Formularz łańcucha dowodowego (Chain of Custody) --- część I: identyfikacja i akwizycja dowodu}
+\label{tab:szablon-coc-metadane} \\
+\toprule
+\textbf{Pole identyfikacyjne dowodu} & \textbf{Dane do uzupełnienia} \\
+\midrule
+\endfirsthead
+\multicolumn{2}{@{}l}{\footnotesize\textit{Ciąg dalszy tabeli~\ref{tab:szablon-coc-metadane}}} \\[3pt]
+\toprule
+\textbf{Pole identyfikacyjne dowodu} & \textbf{Dane do uzupełnienia} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{2}{r@{}}{\footnotesize\textit{Ciąg dalszy na następnej stronie}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+Identyfikator dowodu / incydentu & \code{EVD-INC-RRRR-NNNN-XX} \quad / \quad \code{INC-RRRR-NNNN} \\
+Data i~czas akwizycji (UTC) & \code{____-__-__ __:__ UTC} \\
+Osoba zabezpieczająca (rola) & Imię, nazwisko, rola (np. Analityk SOC L3 / Inżynier Cloud) \\
+Źródło i~lokalizacja materiału & Nazwa systemu / konta chmurowego / klastra / węzła / zasobnika / numer seryjny nośnika \\
+Rodzaj i~opis dowodu & $\square$~Zrzut RAM \quad $\square$~Migawka wolumenu \quad $\square$~Eksport logów (SIEM/IAM/API) \quad $\square$~Inny: \underline{\hspace{2.2cm}} \\
+Narzędzie i~metoda akwizycji & Nazwa i~wersja narzędzia (np. snapshot API, \code{LiME}, eksport SIEM), tryb tylko do odczytu \\
+Rozmiar pliku / pakietu & Rozmiar w~bajtach / MB / GB \\
+Suma kontrolna \textbf{SHA-256} & \code{________________________________________________________________} \\
+Lokalizacja w~repozytorium WORM & Ścieżka w~koncie śledczym (\textit{Forensic Account}) z~blokadą \textit{Object Lock} i~ID klucza KMS \\
+\end{longtable}
+}
+
+{\tablefont
+\begin{longtable}{@{}C{0.7cm} L{2.1cm} L{2.3cm} L{2.3cm} L{3.2cm} C{1.6cm} L{1.6cm}@{}}
+\caption{Formularz łańcucha dowodowego (Chain of Custody) --- część II: rejestr przekazań i weryfikacji integralności}
+\label{tab:szablon-coc-transfer} \\
+\toprule
+\textbf{Lp.} & \textbf{Data / czas (UTC)} & \textbf{Przekazujący (imię, rola)} & \textbf{Odbierający (imię, rola)} & \textbf{Cel operacji / analizy} & \textbf{SHA-256 (OK / Błąd)} & \textbf{Podpis / ID} \\
+\midrule
+\endfirsthead
+\multicolumn{7}{@{}l}{\footnotesize\textit{Ciąg dalszy tabeli~\ref{tab:szablon-coc-transfer}}} \\[3pt]
+\toprule
+\textbf{Lp.} & \textbf{Data / czas (UTC)} & \textbf{Przekazujący (imię, rola)} & \textbf{Odbierający (imię, rola)} & \textbf{Cel operacji / analizy} & \textbf{SHA-256 (OK / Błąd)} & \textbf{Podpis / ID} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{7}{r@{}}{\footnotesize\textit{Ciąg dalszy na następnej stronie}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+1 & \code{____-__-__ __:__} & & & Akwizycja i~depozyt w~WORM & $\square$~OK \newline $\square$~Błąd & \\
+\addlinespace[4pt]
+2 & \code{____-__-__ __:__} & & & Utworzenie kopii roboczej do analizy & $\square$~OK \newline $\square$~Błąd & \\
+\addlinespace[4pt]
+3 & \code{____-__-__ __:__} & & & Przekazanie (np. KNF / organy ścigania) & $\square$~OK \newline $\square$~Błąd & \\
+\addlinespace[4pt]
+4 & \code{____-__-__ __:__} & & & Archiwizacja / utylizacja po okresie retencji & $\square$~OK \newline $\square$~Błąd & \\
+\end{longtable}
+}
+
 \section{Szablon raportu poincydentowego}\label{app:szablon-raportu}
+
+Raport poincydentowy opracowywany jest obowiązkowo dla wszystkich incydentów o~priorytecie P1 i~P2 oraz każdego incydentu podlegającego zgłoszeniu regulacyjnemu (DORA / RODO). Stanowi on dokument zamykający fazę działań poincydentowych (rozdział~\ref{subsec:faza-poincydentowa}) oraz podstawę do złożenia raportu końcowego DORA do KNF w~terminie do 1~miesiąca.
+
+{\tablefont
+\begin{longtable}{@{}L{4.3cm} L{11.0cm}@{}}
+\caption{Szablon raportu poincydentowego „Neobanku X”}
+\label{tab:szablon-raport-poincydentowy} \\
+\toprule
+\textbf{Sekcja raportu} & \textbf{Zakres wymaganych informacji} \\
+\midrule
+\endfirsthead
+\multicolumn{2}{@{}l}{\footnotesize\textit{Ciąg dalszy tabeli~\ref{tab:szablon-raport-poincydentowy}}} \\[3pt]
+\toprule
+\textbf{Sekcja raportu} & \textbf{Zakres wymaganych informacji} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{2}{r@{}}{\footnotesize\textit{Ciąg dalszy na następnej stronie}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\textbf{1. Metryka dokumentu} & ID incydentu (\code{INC-RRRR-NNNN}), data sporządzenia, autor (Kierownik Incydentu), kategoria (K1--K7), priorytet końcowy (P1--P4), klauzula poufności. \\
+\addlinespace[3pt]
+\textbf{2. Podsumowanie zarządcze} & Zwięzły opis incydentu, kluczowych skutków biznesowych dla klientów i~usług banku oraz potwierdzenie pełnego przywrócenia ciągłości działania. \\
+\addlinespace[3pt]
+\textbf{3. Chronologia i~metryki skuteczności} & Uporządkowana oś czasu zdarzenia (UTC) od $t_{\text{occ}}$ do $t_{\text{res}}$ wraz z~wyliczeniem wskaźników: \textbf{MTTD} ($t_0 - t_{\text{occ}}$), \textbf{MTTC} ($t_{\text{cont}} - t_0$), \textbf{MTTR} ($t_{\text{res}} - t_0$) oraz oceną dotrzymania docelowych SLA. \\
+\addlinespace[3pt]
+\textbf{4. Analiza przyczyn źródłowych (RCA)} & Wskazanie wektora początkowego, wykorzystanych podatności lub luk procesowych (np. z~użyciem metody \textit{5~Why}), czynników sprzyjających oraz odniesienia do zabezpieczonych dowodów (\code{EVD-...}). \\
+\addlinespace[3pt]
+\textbf{5. Skutki finansowe, operacyjne i~regulacyjne} & Zestawienie liczby dotkniętych klientów i~transakcji, czasu niedostępności usług \textit{Tier~1}, oszacowanych strat bezpośrednich i~kosztów odtwarzania oraz statusu raportów przekazanych do KNF (DORA), CSIRT KNF (KSC), UODO (RODO) i~klientów. \\
+\addlinespace[3pt]
+\textbf{6. Wnioski (\textit{Lessons Learned}) i~plan CAPA} & Ocena skuteczności zastosowanego playbooka i~współpracy z~dostawcami ICT; tabela konkretnych działań korygujących i~zapobiegawczych (opis działania, właściciel, termin wdrożenia, kryterium weryfikacji) przekazywana do rejestru ryzyk SZBI. \\
+\addlinespace[3pt]
+\textbf{7. Zatwierdzenia} & Podpisy i~daty akceptacji: Kierownik Incydentu (IC), CISO, IOD (jeśli dotyczy danych osobowych), Compliance oraz Zarząd Banku (dla incydentów P1 / poważnych DORA). \\
+\end{longtable}
+}
