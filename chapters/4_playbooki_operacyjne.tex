@@ -262,9 +262,114 @@ Aby ułatwić zespołom SOC L1/L2 oraz Kierownikowi Incydentu szybkie podejmowan
 
 \section{Ewidencja i rejestr incydentów bezpieczeństwa}\label{sec:rejestr-incydentow}
 
+Centralny rejestr incydentów bezpieczeństwa pełni w~„Neobanku X” jednocześnie rolę narzędzia operacyjnego (śledzenie statusu spraw i~terminów SLA), rejestru dowodowego na potrzeby nadzoru oraz bazy analitycznej do doskonalenia SZBI. Obowiązek jego prowadzenia wynika wprost z~art.~17 rozporządzenia DORA \cite{dora2022} (rejestrowanie wszystkich incydentów ICT i~istotnych cyberzagrożeń), art.~33 ust.~5 RODO \cite{rodo2016} (dokumentowanie wszelkich naruszeń ochrony danych osobowych, także tych niepodlegających zgłoszeniu do UODO) oraz wymogów Rekomendacji~D KNF \cite{knf-rekomendacja-d} i~normy ISO/IEC~27035-2 \cite{iso27035-2}.
+
 \subsection{Struktura i szablon rejestru incydentów}\label{subsec:szablon-rejestru}
 
+Rejestr prowadzony jest w~centralnej platformie ITSM/SOAR z~włączonym mechanizmem niezmiennej ścieżki audytowej (\textit{audit trail}), gwarantującym rozliczalność każdego wpisu i~modyfikacji. Każdemu incydentowi nadawany jest unikalny identyfikator w~formacie \code{INC-RRRR-NNNN} (np. \code{INC-2026-0101}), a~wszystkie znaczniki czasu rejestrowane są w~ujednoliconym standardzie UTC (ISO~8601), co eliminuje błędy synchronizacji przy korelacji logów chmurowych oraz umożliwia precyzyjne wyliczenie wskaźników MTTD, MTTC i~MTTR w~rozdziale~\ref{ch:studium-przypadku}.
+
+Minimalny, obowiązkowy zestaw pól rejestru incydentów zdefiniowano w~tabeli~\ref{tab:struktura-rejestru}. Odpowiadający mu gotowy formularz karty zgłoszenia incydentu bezpieczeństwa zamieszczono w~załączniku~\ref{app:karta-zgloszenia}.
+
+{\tablefont
+\begin{longtable}{@{}L{3.1cm} L{2.4cm} L{6.7cm} L{2.5cm}@{}}
+\caption{Struktura i słownik pól centralnego rejestru incydentów „Neobanku X”}
+\label{tab:struktura-rejestru} \\
+\toprule
+\textbf{Nazwa pola} & \textbf{Format / typ} & \textbf{Opis i~znaczenie operacyjne} & \textbf{Podstawa / wymóg} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\footnotesize\textit{Ciąg dalszy tabeli~\ref{tab:struktura-rejestru}}} \\[3pt]
+\toprule
+\textbf{Nazwa pola} & \textbf{Format / typ} & \textbf{Opis i~znaczenie operacyjne} & \textbf{Podstawa / wymóg} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{4}{r@{}}{\footnotesize\textit{Ciąg dalszy na następnej stronie}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+ID incydentu & \code{INC-RRRR-NNNN} & Unikalny numer zgłoszenia wiążący kartę ITSM, dowody i~raporty regulacyjne. & ISO/IEC~27035, DORA \\
+\addlinespace[2pt]
+Znaczniki czasu (UTC) & ISO~8601 (\code{YYYY-MM-DD HH:MM}) & Zestaw 5 znaczników: wystąpienia ($t_{\text{occ}}$), wykrycia/stwierdzenia ($t_0$), klasyfikacji ($t_c$), ograniczenia ($t_{\text{cont}}$) oraz zamknięcia ($t_{\text{res}}$). & DORA (zegar 4~h/24~h), RODO (72~h), KPI \\
+\addlinespace[2pt]
+Źródło zgłoszenia & Słownik & System detekcji (SIEM, EDR, FDS, CSPM), zgłoszenie klienta, pracownika lub dostawcy ICT. & ISO/IEC~27035-2 \\
+\addlinespace[2pt]
+Kategoria i~priorytet & K1--K7;\newline P1--P4 & Taksonomia z~rozdziału~\ref{subsec:kategorie-incydentow} oraz priorytet wynikający z~macierzy wpływu i~pilności (tabela~\ref{tab:macierz-priorytetow-siatka}). & IRP, SLA \\
+\addlinespace[2pt]
+Dotknięte zasoby i~klasa & Lista + \textit{Tier~1--3} & Wskazanie komponentów IT (tabela~\ref{tab:kluczowe-zasoby}), usług biznesowych oraz potencjalnego udziału dostawcy ICT. & DORA art.~18, Rekomendacja~D \\
+\addlinespace[2pt]
+Skala i~wpływ & Liczbowy / opis & Liczba dotkniętych klientów i~transakcji, czas przestoju usługi, szacowane straty finansowe oraz kategoria naruszonych danych. & DORA art.~18, RODO art.~33 \\
+\addlinespace[2pt]
+Kwalifikacja regulacyjna & Flagi (Tak/Nie + ID) & Status poważnego incydentu DORA (numer zgłoszenia KNF/CSIRT KNF) oraz naruszenia RODO (numer zgłoszenia UODO i~decyzja dot. art.~34). & DORA art.~19, RODO art.~33--34 \\
+\addlinespace[2pt]
+Właściciel i~playbook & Rola / ID & Przypisany analityk prowadzący lub Kierownik Incydentu (IC) oraz zastosowany playbook (np. \code{PB-K1-01}). & Macierz RACI \\
+\addlinespace[2pt]
+Dowody i~status & Lista \code{EVD-...} + status & Odniesienia do zabezpieczonych dowodów w~\textit{Chain of Custody} oraz aktualny stan sprawy (\textit{Nowy}, \textit{W~analizie}, \textit{Ograniczony}, \textit{Odtworzony}, \textit{Zamknięty}). & ISO/IEC~27037, SZBI \\
+\addlinespace[2pt]
+Przyczyna źródłowa i~CAPA & Opis + ID zadań & Wynik analizy RCA oraz lista działań korygujących i~zapobiegawczych z~terminami realizacji. & DORA (raport końcowy), ISO/IEC~27035 \\
+\end{longtable}
+}
+
 \subsection{Zestaw przykładowych zgłoszeń incydentów}\label{subsec:przykladowe-zgloszenia}
+
+W~celu zilustrowania praktycznego wykorzystania rejestru oraz zróżnicowania ścieżek reakcji w~tabeli~\ref{tab:przykladowe-zgloszenia} zestawiono pięć syntetycznych, reprezentatywnych zgłoszeń incydentów obejmujących różne kategorie (K1--K7), poziomy priorytetu (P1--P4) oraz odmienne konsekwencje regulacyjne.
+
+{\tablefont
+\begin{longtable}{@{}L{2.1cm} L{1.3cm} L{1.7cm} L{3.1cm} L{2.2cm} L{3.6cm}@{}}
+\caption{Zestaw przykładowych wpisów w rejestrze incydentów bezpieczeństwa „Neobanku X” (dane syntetyczne)}
+\label{tab:przykladowe-zgloszenia} \\
+\toprule
+\textbf{ID / Data ($t_0$ UTC)} & \textbf{Kat. / Prio.} & \textbf{Zasób} & \textbf{Opis zdarzenia i~skala} & \textbf{DORA / RODO} & \textbf{Podjęte działania i~status} \\
+\midrule
+\endfirsthead
+\multicolumn{6}{@{}l}{\footnotesize\textit{Ciąg dalszy tabeli~\ref{tab:przykladowe-zgloszenia}}} \\[3pt]
+\toprule
+\textbf{ID / Data ($t_0$ UTC)} & \textbf{Kat. / Prio.} & \textbf{Zasób} & \textbf{Opis zdarzenia i~skala} & \textbf{DORA / RODO} & \textbf{Podjęte działania i~status} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{6}{r@{}}{\footnotesize\textit{Ciąg dalszy na następnej stronie}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\code{INC-2026-0101}\newline 2026-09-14 08:12 &
+K1\newline \textbf{P1} &
+Aplikacja mobilna, IAM (\textit{Tier~1}) &
+Masowa kampania smishingowa (fałszywa domena); przejęto 18~kont klientów, 6~prób nieautoryzowanych przelewów. &
+DORA: Tak (KNF $\le 4$~h);\newline RODO: Tak (UODO $\le 72$~h) &
+Uruchomiono \code{PB-K1-01}: blokada sesji i~kart, wstrzymanie 5~z~6 przelewów, blokada domeny na WAF, komunikat \textit{in-app}, zgłoszenie \textit{takedown}. Status: \textit{Zamknięty}. \\
+\addlinespace[3pt]
+\code{INC-2026-0102}\newline 2026-09-22 21:40 &
+K2\newline \textbf{P1} &
+Klaster chmurowy, baza KYC (\textit{Tier~1}) &
+Atak ransomware przez skompromitowany token CI/CD; zaszyfrowano węzły usługowe i~wykryto eksfiltrację fragmentu bazy KYC. &
+DORA: Tak (KNF/CSIRT);\newline RODO: Tak (UODO + art.~34) &
+Uruchomiono \code{PB-K2-01}: izolacja VPC, zamrożenie IAM/KMS, akwizycja RAM i~migawek, odbudowa z~IaC i~\textit{immutable backups}, zawiadomienie klientów. Status: \textit{Zamknięty}. \\
+\addlinespace[3pt]
+\code{INC-2026-0103}\newline 2026-10-03 13:05 &
+K6 / K3\newline \textbf{P2} &
+Procesor kart (\textit{Tier~1}) &
+Awaria po stronie zewnętrznego procesora kart powodująca odrzucanie 35\% transakcji kartowych przez 48~minut. &
+DORA: Ocena progu (poniżej czasu/skali);\newline RODO: Nie &
+Eskalacja SLA do dostawcy ICT, publikacja komunikatu na stronie statusu i~w~aplikacji, weryfikacja rozliczeń po usunięciu awarii. Status: \textit{Zamknięty}. \\
+\addlinespace[3pt]
+\code{INC-2026-0104}\newline 2026-10-11 10:25 &
+K5\newline \textbf{P3} &
+Środowisko testowe (\textit{Tier~3}) &
+Alert CSPM: błędna polityka publicznego dostępu do testowego zasobnika obiektowego (brak danych produkcyjnych i~osobowych). &
+DORA: Nie;\newline RODO: Nie &
+Automatyczne cofnięcie uprawnień publicznych przez SOAR, weryfikacja logów dostępu (brak pobrań), dodanie reguły walidacji IaC w~CI/CD. Status: \textit{Zamknięty}. \\
+\addlinespace[3pt]
+\code{INC-2026-0105}\newline 2026-10-19 15:50 &
+K7\newline \textbf{P2} &
+Panel CRM / baza klientów (\textit{Tier~1}) &
+Alert SIEM: pracownik wsparcia pobrał profile 42~klientów bez powiązanego zgłoszenia serwisowego. &
+DORA: Nie;\newline RODO: Tak (wpis art.~33 ust.~5; ocena UODO) &
+Natychmiastowe zawieszenie konta pracownika, zabezpieczenie logów CRM i~stacji roboczej, postępowanie wyjaśniające IOD i~Działu Prawnego. Status: \textit{W~analizie}. \\
+\end{longtable}
+}
+
+Analiza powyższych przykładów pokazuje praktyczną wartość wielowymiarowej klasyfikacji. Zgłoszenia \code{INC-2026-0101} oraz \code{INC-2026-0102} uruchamiają pełną ścieżkę krytyczną P1 wraz z~równoległym raportowaniem DORA i~RODO. Z~kolei przypadek \code{INC-2026-0105} ilustruje sytuację, w~której incydent nie zakłóca dostępności usług ICT w~rozumieniu DORA, lecz stanowi naruszenie poufności danych osobowych wymagające formalnego udziału IOD. Natomiast incydent \code{INC-2026-0104} (priorytet~P3, zasób \textit{Tier~3}) pozostaje wyłącznie w~ewidencji wewnętrznej, dostarczając jednak cennego sygnału do uszczelnienia potoków CI/CD przed wystąpieniem analogicznego błędu w~środowisku produkcyjnym.
 
 \section{Procedura zabezpieczania materiału dowodowego}\label{sec:material-dowodowy}
 
