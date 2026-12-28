@@ -41,77 +41,90 @@ Uruchomienie playbooka \code{PB-K1-01} następuje po wystąpieniu co najmniej je
 \lead{Sekwencja czynności operacyjnych}
 Szczegółowy przebieg reagowania w~ramach Playbooka~1, podzielony na fazy cyklu życia incydentu, przedstawiono w~tabeli~\ref{tab:kroki-pb1}.
 
-\begin{table}[H]
-\centering
+{\tablefont
+\begin{longtable}{@{}C{0.8cm} L{9.6cm} L{2.4cm} L{1.9cm}@{}}
 \caption{Procedura krok po kroku dla Playbooka 1 --- Przejęcie konta klienta (ATO) i kampania phishingowa}
-\label{tab:kroki-pb1}
-\tablefont
-\begin{tabularx}{\textwidth}{@{}L{2.2cm} C{0.7cm} Y L{2.3cm} L{1.8cm}@{}}
+\label{tab:kroki-pb1} \\
 \toprule
-\textbf{Faza NIST} & \textbf{Krok} & \textbf{Działanie operacyjne} & \textbf{Rola} & \textbf{Okno SLA} \\
+\textbf{Krok} & \textbf{Działanie operacyjne} & \textbf{Rola} & \textbf{Okno SLA} \\
 \midrule
-\multirow{3}{2.2cm}{Wykrywanie i~analiza} &
+\endfirsthead
+\multicolumn{4}{@{}l}{\footnotesize\textit{Ciąg dalszy tabeli~\ref{tab:kroki-pb1}}} \\[3pt]
+\toprule
+\textbf{Krok} & \textbf{Działanie operacyjne} & \textbf{Rola} & \textbf{Okno SLA} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{4}{r@{}}{\footnotesize\textit{Ciąg dalszy na następnej stronie}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\multicolumn{4}{@{}l}{\textbf{Faza: Wykrywanie i~analiza (Detection and Analysis)}} \\*
+\addlinespace[2pt]
 1 &
 Wstępny \textit{triage}: weryfikacja logów IAM, bramy API (adres IP, nagłówki, odcisk urządzenia) oraz historii autoryzacji SCA/FDS; wykluczenie fałszywego alarmu. &
 SOC L1,\newline Antifraud &
 $\le 10$~min \\
 \addlinespace[2pt]
-& 2 &
+2 &
 Rejestracja incydentu w~ITSM/SOAR z~zapisem czasu stwierdzenia $t_0$ oraz sprawdzenie, czy podobne wskaźniki (IP, ASN, domena, identyfikator urządzenia) występują na innych kontach klientów. &
 SOC L1/L2 &
 $\le 15$~min \\
 \addlinespace[2pt]
-& 3 &
+3 &
 Klasyfikacja priorytetu (P2 dla incydentu jednostkowego, P1 dla kampanii masowej lub kompromitacji danych KYC) i~ewentualne powołanie Kierownika Incydentu (IC). &
 SOC L2, IC &
 $\le 15$--$30$~min \\
 \midrule
-\multirow{3}{2.2cm}{Ograniczanie (\textit{Containment})} &
+\multicolumn{4}{@{}l}{\textbf{Faza: Ograniczanie (Containment)}} \\*
+\addlinespace[2pt]
 4 &
 Natychmiastowe unieważnienie aktywnych tokenów sesyjnych i~odświeżających w~IAM, zablokowanie dostępu do aplikacji mobilnej i~portalu WWW oraz czasowa blokada kart płatniczych. &
 SOC L1/L2,\newline Antifraud &
 $\le 15$~min \\
 \addlinespace[2pt]
-& 5 &
+5 &
 Wstrzymanie oczekujących przelewów wychodzących oraz uruchomienie procedury zwrotu środków (\textit{recall}) u~operatora płatności natychmiastowych i~procesora kart. &
 Antifraud,\newline Operacje &
 $\le 30$~min \\
 \addlinespace[2pt]
-& 6 &
+6 &
 W~przypadku aktywnej kampanii: dodanie złośliwych adresów IP i~domen do reguł blokujących WAF/bramy API, zaostrzenie progów FDS oraz publikacja ostrzeżenia \textit{in-app}/push (bez aktywnych linków w~SMS). &
 SOC L2,\newline Cloud/DevOps &
 $\le 60$~min \\
 \midrule
-\multirow{2}{2.2cm}{Dowody i~regulacje} &
+\multicolumn{4}{@{}l}{\textbf{Faza: Zabezpieczenie dowodów i~ocena regulacyjna}} \\*
+\addlinespace[2pt]
 7 &
 Zabezpieczenie materiału dowodowego: eksport logów API, IAM, FDS, treści wiadomości phishingowych i~zrzutów fałszywej strony z~obliczeniem sum SHA-256 i~wpisem do \textit{Chain of Custody} (rozdział~\ref{sec:material-dowodowy}). &
 SOC L2/L3 &
 $\le 2$~h \\
 \addlinespace[2pt]
-& 8 &
+8 &
 Równoległa ocena progów poważnego incydentu DORA (zgłoszenie wstępne do KNF $\le 4$~h od klasyfikacji) oraz ryzyka RODO przez IOD (zgłoszenie do UODO $\le 72$~h w~razie ujawnienia danych KYC lub sald). &
 CISO, IOD,\newline Compliance &
 DORA $\le 4$~h;\newline RODO $\le 72$~h \\
 \midrule
-\multirow{2}{2.2cm}{Eliminacja i~odtwarzanie} &
+\multicolumn{4}{@{}l}{\textbf{Faza: Eliminacja i~odtwarzanie (Eradication and Recovery)}} \\*
+\addlinespace[2pt]
 9 &
 Zgłoszenie domen phishingowych do rejestratora i~CSIRT KNF (\textit{takedown}) oraz dodanie ich do list ostrzeżeń; usunięcie nieuprawnionych urządzeń zaufanych i~reset metod uwierzytelniania. &
 SOC L2,\newline Compliance &
 $\le 24$~h \\
 \addlinespace[2pt]
-& 10 &
+10 &
 Ponowna weryfikacja tożsamości klienta (rozszerzone KYC), odblokowanie konta na nowym lub zweryfikowanym urządzeniu z~wymuszeniem pełnego SCA oraz obsługa reklamacji nieautoryzowanych transakcji zgodnie z~PSD2. &
 Obsługa Klienta,\newline Antifraud &
 $\le 24$--$48$~h \\
 \midrule
-Działania poincydentowe &
+\multicolumn{4}{@{}l}{\textbf{Faza: Działania poincydentowe (Post-Incident Activity)}} \\*
+\addlinespace[2pt]
 11 &
 Aktualizacja reguł korelacyjnych SIEM i~modeli FDS o~nowe wzorce ataku, uzupełnienie rejestru incydentów, sporządzenie raportu poincydentowego i~przekazanie zawiadomienia organom ścigania. &
 IC, SOC L2,\newline Dział Prawny &
 $\le 5$~dni rob. \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\end{longtable}
+}
 
 \subsection{Playbook 2: Atak typu ransomware na infrastrukturę Neobanku}\label{subsec:playbook-ransomware}
 
@@ -150,77 +163,90 @@ Do typowych wyzwalaczy Playbooka~2 należą:
 \lead{Sekwencja czynności operacyjnych}
 Szczegółowy plan postępowania w~przypadku ataku ransomware zestawiono w~tabeli~\ref{tab:kroki-pb2}.
 
-\begin{table}[H]
-\centering
+{\tablefont
+\begin{longtable}{@{}C{0.8cm} L{9.6cm} L{2.4cm} L{1.9cm}@{}}
 \caption{Procedura krok po kroku dla Playbooka 2 --- Atak typu ransomware na infrastrukturę „Neobanku X”}
-\label{tab:kroki-pb2}
-\tablefont
-\begin{tabularx}{\textwidth}{@{}L{2.2cm} C{0.7cm} Y L{2.3cm} L{1.8cm}@{}}
+\label{tab:kroki-pb2} \\
 \toprule
-\textbf{Faza NIST} & \textbf{Krok} & \textbf{Działanie operacyjne} & \textbf{Rola} & \textbf{Okno SLA} \\
+\textbf{Krok} & \textbf{Działanie operacyjne} & \textbf{Rola} & \textbf{Okno SLA} \\
 \midrule
-\multirow{2}{2.2cm}{Wykrywanie i~eskalacja} &
+\endfirsthead
+\multicolumn{4}{@{}l}{\footnotesize\textit{Ciąg dalszy tabeli~\ref{tab:kroki-pb2}}} \\[3pt]
+\toprule
+\textbf{Krok} & \textbf{Działanie operacyjne} & \textbf{Rola} & \textbf{Okno SLA} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{4}{r@{}}{\footnotesize\textit{Ciąg dalszy na następnej stronie}} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\multicolumn{4}{@{}l}{\textbf{Faza: Wykrywanie i~eskalacja (Detection and Escalation)}} \\*
+\addlinespace[2pt]
 1 &
 Potwierdzenie alertu EDR/CWPP/SIEM, rejestracja incydentu z~czasem $t_0$ oraz natychmiastowe nadanie priorytetu \textbf{P1 (Krytyczny)}. &
 SOC L1/L2 &
 $\le 15$~min \\
 \addlinespace[2pt]
-& 2 &
+2 &
 Powołanie Kierownika Incydentu (IC) i~CISO, otwarcie kryzysowego \textit{war room} w~kanale awaryjnym (\textit{out-of-band}), powiadomienie Zarządu oraz uruchomienie planu ciągłości działania (BCP) dla usług \textit{Tier~1}. &
 IC, CISO,\newline Zarząd &
 $\le 30$--$60$~min \\
 \midrule
-\multirow{3}{2.2cm}{Ograniczanie (\textit{Containment})} &
+\multicolumn{4}{@{}l}{\textbf{Faza: Ograniczanie (Containment)}} \\*
+\addlinespace[2pt]
 3 &
 Izolacja sieciowa zainfekowanych węzłów, kontenerów i~podsieci VPC (z~zachowaniem zasilania, aby nie utracić pamięci RAM); w~razie zagrożenia integralności transakcji --- kontrolowane wstrzymanie ruchu na bramie API (tryb konserwacyjny). &
 SOC L2/L3,\newline Cloud/DevOps &
 $\le 30$~min \\
 \addlinespace[2pt]
-& 4 &
+4 &
 Zamrożenie podejrzanych kont i~ról IAM, unieważnienie aktywnych kluczy dostępowych API/CI/CD oraz zablokowanie operacji administracyjnych na modułach KMS/HSM. &
 Cloud/DevOps,\newline Zespół IAM &
 $\le 45$~min \\
 \addlinespace[2pt]
-& 5 &
+5 &
 Weryfikacja integralności i~odseparowania niezmiennych kopii zapasowych (\textit{immutable backups}) w~odrębnym koncie chmurowym, aby wykluczyć ich kompromitację przed rozpoczęciem odtwarzania. &
 Cloud/DevOps,\newline SOC L3 &
 $\le 1$~h \\
 \midrule
-\multirow{2}{2.2cm}{Dowody i~regulacje} &
+\multicolumn{4}{@{}l}{\textbf{Faza: Zabezpieczenie dowodów i~ocena regulacyjna}} \\*
+\addlinespace[2pt]
 6 &
 Akwizycja dowodów przed wyłączeniem lub odbudową instancji: zrzuty pamięci RAM, migawki dysków/wolumenów, eksport logów CloudTrail/IAM/SIEM oraz noty okupu; wyliczenie SHA-256 i~wpis do \textit{Chain of Custody}. &
 SOC L3,\newline Cloud/DevOps &
 $\le 2$~h \\
 \addlinespace[2pt]
-& 7 &
+7 &
 Formalna klasyfikacja pod kątem DORA i~RODO: złożenie zgłoszenia wstępnego do KNF i~CSIRT KNF ($\le 4$~h od klasyfikacji), powiadomienie UODO ($\le 72$~h w~razie potwierdzenia eksfiltracji lub trwałej utraty dostępności danych osobowych) oraz zawiadomienie organów ścigania. &
 CISO, IOD,\newline Compliance &
 DORA $\le 4$~h;\newline RODO $\le 72$~h \\
 \midrule
-\multirow{3}{2.2cm}{Eliminacja i~odtwarzanie} &
+\multicolumn{4}{@{}l}{\textbf{Faza: Eliminacja i~odtwarzanie (Eradication and Recovery)}} \\*
+\addlinespace[2pt]
 8 &
 Identyfikacja wektora wejścia (np. podatność, wyciek klucza CI/CD, phishowany pracownik), trwałe usunięcie artefaktów i~kont atakującego oraz pełna rotacja wszystkich sekretów (IAM, API, hasła baz, certyfikaty TLS). &
 SOC L3,\newline Cloud/DevOps &
 $\le 12$~h \\
 \addlinespace[2pt]
-& 9 &
+9 &
 Odbudowa klastrów i~mikroserwisów z~zaufanych, zweryfikowanych obrazów i~repozytoriów IaC w~czystej sieci VPC; odtworzenie baz transakcyjnych z~czystych \textit{immutable backups}. &
 Cloud/DevOps,\newline Dział IT &
 Zgodnie z~RTO/BCP \\
 \addlinespace[2pt]
-& 10 &
+10 &
 Weryfikacja spójności księgi głównej i~sald w~systemie \textit{core banking}, testy penetracyjne/bezpieczeństwa przed wznowieniem ruchu oraz stopniowe przywracanie dostępu klientom aplikacji mobilnej z~komunikatem informacyjnym. &
 IT/Cloud, IC,\newline Obsługa Klienta &
 Przed pełnym otwarciem \\
 \midrule
-Działania poincydentowe &
+\multicolumn{4}{@{}l}{\textbf{Faza: Działania poincydentowe (Post-Incident Activity)}} \\*
+\addlinespace[2pt]
 11 &
 Wzmożony monitoring SOC (minimum 72~h po odtworzeniu), przekazanie raportu pośredniego ($\le 72$~h) i~końcowego DORA ($\le 1$~miesiąc), przeprowadzenie pełnej analizy RCA oraz wdrożenie wniosków \textit{Lessons Learned} (rozdział~\ref{ch:studium-przypadku}). &
 IC, CISO,\newline Compliance &
 72~h / 1~mies. \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\end{longtable}
+}
 
 \subsection{Schematy postępowania i procedury operacyjne}\label{subsec:schematy-postepowania}
 
