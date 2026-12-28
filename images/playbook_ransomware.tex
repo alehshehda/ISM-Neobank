@@ -1,0 +1,55 @@
+\begin{tikzpicture}[
+  node distance=7mm and 9mm,
+  decision/.style={
+    diamond,
+    aspect=2.4,
+    draw=acadBlue,
+    semithick,
+    fill=acadBlueFill,
+    inner sep=2pt,
+    align=center,
+    font=\scriptsize
+  },
+  term/.style={
+    block,
+    draw=acadTeal,
+    fill=acadFill,
+    font=\scriptsize\bfseries
+  },
+  crit/.style={
+    block,
+    draw=acadRed,
+    fill=white,
+    text=acadInk
+  }
+]
+  % Faza 1: Detekcja i eskalacja P1
+  \node[term, text width=4.5cm] (start) {Alert EDR/CWPP/SIEM: masowe szyfrowanie, nota okupu, anomalia KMS/IAM};
+  \node[crit, below=of start, text width=4.8cm] (p1) {\textbf{Natychmiastowa klasyfikacja P1 (SLA $\le 15$~min)}\\Powołanie IC, CISO, \textit{war room} (\textit{out-of-band}), uruchomienie oceny DORA i~RODO};
+
+  % Faza 2: Izolacja i dowody
+  \node[crit, below=of p1, text width=4.8cm] (isolate) {\textbf{Ograniczanie (SOC L2/L3 + Cloud/DevOps)}\\Izolacja sieciowa węzłów/VPC, zamrożenie sesji IAM i~KMS, ochrona niezmiennych kopii (\textit{immutable backups})};
+  \node[block, below=of isolate, text width=4.8cm] (acquire) {\textbf{Akwizycja dowodów przed wyłączeniem}\\Zrzut pamięci RAM, migawki wolumenów EBS/VM, logi CloudTrail/SIEM, sumy SHA-256 i~\textit{Chain of Custody}};
+
+  % Rozgałęzienie: Exfiltracja / Poważny incydent
+  \node[decision, below=8mm of acquire, text width=2.6cm] (exfil) {Stwierdzono eksfiltrację danych / Tier~1?};
+  \node[crit, right=11mm of exfil, text width=3.5cm] (notify) {\textbf{Ścieżka regulacyjna i~BCP}\\Zgłoszenie wstępne DORA ($\le 4$~h) do KNF, UODO ($\le 72$~h), zawiadomienie klientów i~organów ścigania};
+
+  % Faza 3: Eliminacja i odtwarzanie
+  \node[block, below=8mm of exfil, text width=4.8cm] (erad) {\textbf{Eliminacja (bez opłacania okupu)}\\Usunięcie artefaktów i~kont atakującego, rotacja wszystkich sekretów IAM/API/KMS, załatanie wektora wejścia};
+  \node[block, below=of erad, text width=4.8cm] (recov) {\textbf{Odtwarzanie z~zaufanych źródeł}\\Odbudowa klastrów z~czystych obrazów (IaC), odtworzenie baz z~\textit{immutable backups}, weryfikacja spójności \textit{core banking}};
+
+  % Faza 4: Stabilizacja i RCA
+  \node[term, below=of recov, text width=4.8cm] (post) {\textbf{Wzmożony monitoring (72~h+) i~działania poincydentowe}\\Raport pośredni ($\le 72$~h) i~końcowy DORA ($\le 1$~mies.), analiza RCA, \textit{Lessons Learned}};
+
+  % Połączenia
+  \draw[flow] (start) -- (p1);
+  \draw[alert] (p1) -- (isolate);
+  \draw[flow] (isolate) -- (acquire);
+  \draw[flow] (acquire) -- (exfil);
+  \draw[alert] (exfil) -- node[flowlabel, above] {Tak} (notify);
+  \draw[flow] (exfil) -- node[flowlabel, right] {Nie} (erad);
+  \draw[ctrl] (notify.south) |- (erad.east);
+  \draw[flow] (erad) -- (recov);
+  \draw[flow] (recov) -- (post);
+\end{tikzpicture}

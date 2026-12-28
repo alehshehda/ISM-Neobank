@@ -2,11 +2,237 @@
 
 \section{Playbooki operacyjne dla wybranych scenariuszy zagrożeń}\label{sec:playbooki-operacyjne}
 
+Główny Plan Reagowania na Incydenty (IRP), przedstawiony w~rozdziale~\ref{ch:organizacja-procesu}, określa ogólny cykl obsługi każdego zdarzenia bezpieczeństwa w~„Neobanku X”. W~warunkach całodobowego świadczenia usług finansowych w~czasie rzeczywistym ogólne ramy procesowe muszą jednak zostać przełożone na szczegółowe, powtarzalne instrukcje wykonawcze --- \textbf{playbooki operacyjne}. Playbook precyzuje konkretne kroki techniczne i~organizacyjne, przypisuje role z~macierzy RACI (tabela~\ref{tab:macierz-raci}) oraz osadza działania w~rygorystycznych oknach czasowych SLA i~terminach ustawowych (DORA \cite{dora2022}, RODO \cite{rodo2016}, PSD2 \cite{psd2-2015}).
+
+Zgodnie z~przyjętym zakresem pracy opracowano dwa priorytetowe playbooki operacyjne odpowiadające najwyższym ryzykom w~środowisku \textit{cloud-native} i~bankowości mobilnej: przejęcie konta klienta (ATO) powiązane z~kampanią phishingową (kategoria~K1) oraz atak typu ransomware na infrastrukturę chmurową neobanku (kategoria~K2). Oba scenariusze zachowują spójność z~czterofazowym cyklem NIST~SP~800-61 \cite{nist800-61r2} oraz klasyfikacją zasobów \textit{Tier~1--3} (tabela~\ref{tab:kluczowe-zasoby}).
+
 \subsection{Playbook 1: Przejęcie konta klienta bankowości mobilnej i kampania phishingowa}\label{subsec:playbook-phishing-ato}
+
+\lead{Charakterystyka scenariusza i metryczka playbooka}
+Ataki typu \textit{Account Takeover} (ATO) stanowią jedno z~najczęstszych zagrożeń w~modelu \textit{digital-only}. Przestępcy wykorzystują kampanie smishingowe (fałszywe wiadomości SMS podszywające się pod komunikaty banku), fałszywe domeny logowania (\textit{typosquatting}), złośliwe nakładki na aplikacje mobilne lub socjotechnikę głosową (\textit{vishing}), aby wyłudzić dane uwierzytelniające, kody jednorazowe albo nakłonić ofiarę do dodania nieuprawnionego urządzenia zaufanego (\textit{device binding}). Ze względu na natychmiastowe rozliczanie przelewów okno reakcji liczone jest w~minutach. Podstawowe parametry playbooka zestawiono w~tabeli~\ref{tab:metryczka-pb1}.
+
+\begin{table}[H]
+\centering
+\caption{Metryczka operacyjna Playbooka 1 (Phishing / ATO)}
+\label{tab:metryczka-pb1}
+\tablefont
+\begin{tabularx}{\textwidth}{@{}L{4.0cm} Y@{}}
+\toprule
+\textbf{Atrybut playbooka} & \textbf{Wartość / założenie operacyjne} \\
+\midrule
+Identyfikator i~kategoria & \code{PB-K1-01} --- K1 (Przejęcie konta i~oszustwa cyfrowe) \\
+Priorytet wyjściowy & \textbf{P2 (Wysoki)} dla pojedynczego potwierdzonego ATO (SLA $\le 30$~min); automatyczna eskalacja do \textbf{P1 (Krytyczny)} (SLA $\le 15$~min) przy kampanii masowej ($\ge 10$ kont w~ciągu 1~h), obejściu mechanizmu SCA lub wycieku danych KYC \\
+Role wiodące i~wspierające & Wiodące: SOC L1/L2, Zespół Antyfraudowy; wspierające: IC, Cloud/IAM, Obsługa Klienta, IOD, Compliance \\
+Dotknięte zasoby & Aplikacja mobilna, brama API, IAM, system \textit{core banking}, baza klientów i~danych KYC (\textit{Tier~1}) \\
+Powiązane regulacje & PSD2 \cite{psd2-2015} (SCA, nieautoryzowane transakcje), DORA \cite{dora2022} (progi incydentu poważnego), RODO \cite{rodo2016} (naruszenie poufności danych klientów) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\lead{Sygnały wykrywania (wyzwalacze)}
+Uruchomienie playbooka \code{PB-K1-01} następuje po wystąpieniu co najmniej jednego z~poniższych sygnałów:
+\begin{itemize}
+    \item alert systemu antyfraudowego (FDS) wskazujący na anomalie transakcyjne: nagłe podniesienie limitów przelewów, zlecenie przelewu natychmiastowego na nowy rachunek o~wysokim ryzyku lub seria mikrotransakcji testowych,
+    \item korelacja w~platformie SIEM wykrywająca logowanie z~nietypowej lokalizacji geograficznej (\textit{impossible travel}), próbę powiązania nowego urządzenia z~kontem bezpośrednio po zmianie numeru telefonu/e-maila bądź ruch z~urządzenia o~naruszonej integralności (\textit{root}/\textit{jailbreak}),
+    \item zgłoszenie klienta na infolinii lub w~czacie aplikacji o~nieautoryzowanej transakcji albo otrzymaniu podejrzanej wiadomości SMS/e-mail zawierającej link do fałszywej strony logowania „Neobanku X”,
+    \item ostrzeżenie z~zewnętrznych źródeł \textit{Threat Intelligence} lub CSIRT KNF o~rejestracji nowej domeny podszywającej się pod markę banku.
+\end{itemize}
+
+\lead{Sekwencja czynności operacyjnych}
+Szczegółowy przebieg reagowania w~ramach Playbooka~1, podzielony na fazy cyklu życia incydentu, przedstawiono w~tabeli~\ref{tab:kroki-pb1}.
+
+\begin{table}[H]
+\centering
+\caption{Procedura krok po kroku dla Playbooka 1 --- Przejęcie konta klienta (ATO) i kampania phishingowa}
+\label{tab:kroki-pb1}
+\tablefont
+\begin{tabularx}{\textwidth}{@{}L{2.2cm} C{0.7cm} Y L{2.3cm} L{1.8cm}@{}}
+\toprule
+\textbf{Faza NIST} & \textbf{Krok} & \textbf{Działanie operacyjne} & \textbf{Rola} & \textbf{Okno SLA} \\
+\midrule
+\multirow{3}{2.2cm}{Wykrywanie i~analiza} &
+1 &
+Wstępny \textit{triage}: weryfikacja logów IAM, bramy API (adres IP, nagłówki, odcisk urządzenia) oraz historii autoryzacji SCA/FDS; wykluczenie fałszywego alarmu. &
+SOC L1,\newline Antifraud &
+$\le 10$~min \\
+\addlinespace[2pt]
+& 2 &
+Rejestracja incydentu w~ITSM/SOAR z~zapisem czasu stwierdzenia $t_0$ oraz sprawdzenie, czy podobne wskaźniki (IP, ASN, domena, identyfikator urządzenia) występują na innych kontach klientów. &
+SOC L1/L2 &
+$\le 15$~min \\
+\addlinespace[2pt]
+& 3 &
+Klasyfikacja priorytetu (P2 dla incydentu jednostkowego, P1 dla kampanii masowej lub kompromitacji danych KYC) i~ewentualne powołanie Kierownika Incydentu (IC). &
+SOC L2, IC &
+$\le 15$--$30$~min \\
+\midrule
+\multirow{3}{2.2cm}{Ograniczanie (\textit{Containment})} &
+4 &
+Natychmiastowe unieważnienie aktywnych tokenów sesyjnych i~odświeżających w~IAM, zablokowanie dostępu do aplikacji mobilnej i~portalu WWW oraz czasowa blokada kart płatniczych. &
+SOC L1/L2,\newline Antifraud &
+$\le 15$~min \\
+\addlinespace[2pt]
+& 5 &
+Wstrzymanie oczekujących przelewów wychodzących oraz uruchomienie procedury zwrotu środków (\textit{recall}) u~operatora płatności natychmiastowych i~procesora kart. &
+Antifraud,\newline Operacje &
+$\le 30$~min \\
+\addlinespace[2pt]
+& 6 &
+W~przypadku aktywnej kampanii: dodanie złośliwych adresów IP i~domen do reguł blokujących WAF/bramy API, zaostrzenie progów FDS oraz publikacja ostrzeżenia \textit{in-app}/push (bez aktywnych linków w~SMS). &
+SOC L2,\newline Cloud/DevOps &
+$\le 60$~min \\
+\midrule
+\multirow{2}{2.2cm}{Dowody i~regulacje} &
+7 &
+Zabezpieczenie materiału dowodowego: eksport logów API, IAM, FDS, treści wiadomości phishingowych i~zrzutów fałszywej strony z~obliczeniem sum SHA-256 i~wpisem do \textit{Chain of Custody} (rozdział~\ref{sec:material-dowodowy}). &
+SOC L2/L3 &
+$\le 2$~h \\
+\addlinespace[2pt]
+& 8 &
+Równoległa ocena progów poważnego incydentu DORA (zgłoszenie wstępne do KNF $\le 4$~h od klasyfikacji) oraz ryzyka RODO przez IOD (zgłoszenie do UODO $\le 72$~h w~razie ujawnienia danych KYC lub sald). &
+CISO, IOD,\newline Compliance &
+DORA $\le 4$~h;\newline RODO $\le 72$~h \\
+\midrule
+\multirow{2}{2.2cm}{Eliminacja i~odtwarzanie} &
+9 &
+Zgłoszenie domen phishingowych do rejestratora i~CSIRT KNF (\textit{takedown}) oraz dodanie ich do list ostrzeżeń; usunięcie nieuprawnionych urządzeń zaufanych i~reset metod uwierzytelniania. &
+SOC L2,\newline Compliance &
+$\le 24$~h \\
+\addlinespace[2pt]
+& 10 &
+Ponowna weryfikacja tożsamości klienta (rozszerzone KYC), odblokowanie konta na nowym lub zweryfikowanym urządzeniu z~wymuszeniem pełnego SCA oraz obsługa reklamacji nieautoryzowanych transakcji zgodnie z~PSD2. &
+Obsługa Klienta,\newline Antifraud &
+$\le 24$--$48$~h \\
+\midrule
+Działania poincydentowe &
+11 &
+Aktualizacja reguł korelacyjnych SIEM i~modeli FDS o~nowe wzorce ataku, uzupełnienie rejestru incydentów, sporządzenie raportu poincydentowego i~przekazanie zawiadomienia organom ścigania. &
+IC, SOC L2,\newline Dział Prawny &
+$\le 5$~dni rob. \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \subsection{Playbook 2: Atak typu ransomware na infrastrukturę Neobanku}\label{subsec:playbook-ransomware}
 
+\lead{Charakterystyka scenariusza i metryczka playbooka}
+W~architekturze chmurowej i~mikroserwisowej „Neobanku X” atak typu ransomware może przybrać dwie główne formy: klasycznego szyfrowania plików na stacjach administracyjnych oraz węzłach obliczeniowych (np. po kompromitacji stacji pracownika lub serwera bastionowego), bądź nowoczesnego ataku \textit{cloud-native ransomware}, w~którym napastnik przejmuje poświadczenia IAM/CI/CD i~szyfruje magazyny obiektowe lub bazy danych przy użyciu zewnętrznych kluczy KMS, łącząc to z~eksfiltracją bazy klientów i~dokumentów KYC (\textit{double extortion}). Incydent tej klasy bezpośrednio zagraża dostępności usług \textit{Tier~1} oraz poufności tajemnicy bankowej, dlatego z~definicji uruchamia najwyższy priorytet \textbf{P1 (Krytyczny)} (tabela~\ref{tab:metryczka-pb2}).
+
+\begin{table}[H]
+\centering
+\caption{Metryczka operacyjna Playbooka 2 (Atak typu ransomware)}
+\label{tab:metryczka-pb2}
+\tablefont
+\begin{tabularx}{\textwidth}{@{}L{4.0cm} Y@{}}
+\toprule
+\textbf{Atrybut playbooka} & \textbf{Wartość / założenie operacyjne} \\
+\midrule
+Identyfikator i~kategoria & \code{PB-K2-01} --- K2 (Złośliwe oprogramowanie i~ransomware) \\
+Priorytet wyjściowy & \textbf{P1 (Krytyczny)} --- obowiązkowy czas podjęcia reakcji SLA $\le 15$~min, aktualizacje statusu co 30~min \\
+Role wiodące i~wspierające & Wiodące: Kierownik Incydentu (IC), SOC L2/L3, Cloud/DevOps; wspierające: CISO, IOD, Compliance, Zarząd Banku, dostawca chmury \\
+Dotknięte zasoby & Klastry kontenerowe, bazy transakcyjne, magazyn KYC, system IAM/KMS, kopie zapasowe, stacje administracyjne (\textit{Tier~1--2}) \\
+Powiązane regulacje & DORA \cite{dora2022} (art.~17--19), RODO \cite{rodo2016} (art.~33--34), Ustawa o~KSC \cite{ksc2018} (CSIRT KNF), Rekomendacja~D KNF \cite{knf-rekomendacja-d} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\lead{Zasada polityki banku wobec żądań okupu}
+„Neobank X” przyjmuje rygorystyczną zasadę \textbf{nieopłacania okupu}. Zastosowanie się do żądań cyberprzestępców nie gwarantuje otrzymania działającego klucza deszyfrującego ani usunięcia wykradzionych danych, a~ponadto stwarza poważne ryzyko prawne (naruszenie przepisów AML i~reżimów sankcyjnych). Strategia odzyskiwania opiera się wyłącznie na izolacji zagrożenia, eliminacji wektora wejścia oraz odbudowie środowiska z~zweryfikowanych definicji infrastruktury jako kodu (IaC) i~niezmiennych kopii zapasowych (\textit{immutable backups}).
+
+\lead{Sygnały wykrywania (wyzwalacze)}
+Do typowych wyzwalaczy Playbooka~2 należą:
+\begin{itemize}
+    \item alerty EDR/XDR lub CWPP dotyczące masowych operacji szyfrowania plików, zmiany rozszerzeń, usuwania kopii woluminów (\textit{shadow copies}) albo pojawienia się plików z~notą okupu,
+    \item alerty CSPM/SIEM wskazujące na nietypowe operacje w~systemie zarządzania kluczami (KMS), masowe modyfikacje polityk IAM, tworzenie nieautoryzowanych kont uprzywilejowanych lub próby usunięcia migawek i~kopii zapasowych,
+    \item gwałtowny wzrost ruchu wychodzącego z~podsieci bazodanowych na nieznane adresy zewnętrzne (potencjalna eksfiltracja danych klientów/KYC) albo nagła niedostępność mikroserwisów i~bramy API.
+\end{itemize}
+
+\lead{Sekwencja czynności operacyjnych}
+Szczegółowy plan postępowania w~przypadku ataku ransomware zestawiono w~tabeli~\ref{tab:kroki-pb2}.
+
+\begin{table}[H]
+\centering
+\caption{Procedura krok po kroku dla Playbooka 2 --- Atak typu ransomware na infrastrukturę „Neobanku X”}
+\label{tab:kroki-pb2}
+\tablefont
+\begin{tabularx}{\textwidth}{@{}L{2.2cm} C{0.7cm} Y L{2.3cm} L{1.8cm}@{}}
+\toprule
+\textbf{Faza NIST} & \textbf{Krok} & \textbf{Działanie operacyjne} & \textbf{Rola} & \textbf{Okno SLA} \\
+\midrule
+\multirow{2}{2.2cm}{Wykrywanie i~eskalacja} &
+1 &
+Potwierdzenie alertu EDR/CWPP/SIEM, rejestracja incydentu z~czasem $t_0$ oraz natychmiastowe nadanie priorytetu \textbf{P1 (Krytyczny)}. &
+SOC L1/L2 &
+$\le 15$~min \\
+\addlinespace[2pt]
+& 2 &
+Powołanie Kierownika Incydentu (IC) i~CISO, otwarcie kryzysowego \textit{war room} w~kanale awaryjnym (\textit{out-of-band}), powiadomienie Zarządu oraz uruchomienie planu ciągłości działania (BCP) dla usług \textit{Tier~1}. &
+IC, CISO,\newline Zarząd &
+$\le 30$--$60$~min \\
+\midrule
+\multirow{3}{2.2cm}{Ograniczanie (\textit{Containment})} &
+3 &
+Izolacja sieciowa zainfekowanych węzłów, kontenerów i~podsieci VPC (z~zachowaniem zasilania, aby nie utracić pamięci RAM); w~razie zagrożenia integralności transakcji --- kontrolowane wstrzymanie ruchu na bramie API (tryb konserwacyjny). &
+SOC L2/L3,\newline Cloud/DevOps &
+$\le 30$~min \\
+\addlinespace[2pt]
+& 4 &
+Zamrożenie podejrzanych kont i~ról IAM, unieważnienie aktywnych kluczy dostępowych API/CI/CD oraz zablokowanie operacji administracyjnych na modułach KMS/HSM. &
+Cloud/DevOps,\newline Zespół IAM &
+$\le 45$~min \\
+\addlinespace[2pt]
+& 5 &
+Weryfikacja integralności i~odseparowania niezmiennych kopii zapasowych (\textit{immutable backups}) w~odrębnym koncie chmurowym, aby wykluczyć ich kompromitację przed rozpoczęciem odtwarzania. &
+Cloud/DevOps,\newline SOC L3 &
+$\le 1$~h \\
+\midrule
+\multirow{2}{2.2cm}{Dowody i~regulacje} &
+6 &
+Akwizycja dowodów przed wyłączeniem lub odbudową instancji: zrzuty pamięci RAM, migawki dysków/wolumenów, eksport logów CloudTrail/IAM/SIEM oraz noty okupu; wyliczenie SHA-256 i~wpis do \textit{Chain of Custody}. &
+SOC L3,\newline Cloud/DevOps &
+$\le 2$~h \\
+\addlinespace[2pt]
+& 7 &
+Formalna klasyfikacja pod kątem DORA i~RODO: złożenie zgłoszenia wstępnego do KNF i~CSIRT KNF ($\le 4$~h od klasyfikacji), powiadomienie UODO ($\le 72$~h w~razie potwierdzenia eksfiltracji lub trwałej utraty dostępności danych osobowych) oraz zawiadomienie organów ścigania. &
+CISO, IOD,\newline Compliance &
+DORA $\le 4$~h;\newline RODO $\le 72$~h \\
+\midrule
+\multirow{3}{2.2cm}{Eliminacja i~odtwarzanie} &
+8 &
+Identyfikacja wektora wejścia (np. podatność, wyciek klucza CI/CD, phishowany pracownik), trwałe usunięcie artefaktów i~kont atakującego oraz pełna rotacja wszystkich sekretów (IAM, API, hasła baz, certyfikaty TLS). &
+SOC L3,\newline Cloud/DevOps &
+$\le 12$~h \\
+\addlinespace[2pt]
+& 9 &
+Odbudowa klastrów i~mikroserwisów z~zaufanych, zweryfikowanych obrazów i~repozytoriów IaC w~czystej sieci VPC; odtworzenie baz transakcyjnych z~czystych \textit{immutable backups}. &
+Cloud/DevOps,\newline Dział IT &
+Zgodnie z~RTO/BCP \\
+\addlinespace[2pt]
+& 10 &
+Weryfikacja spójności księgi głównej i~sald w~systemie \textit{core banking}, testy penetracyjne/bezpieczeństwa przed wznowieniem ruchu oraz stopniowe przywracanie dostępu klientom aplikacji mobilnej z~komunikatem informacyjnym. &
+IT/Cloud, IC,\newline Obsługa Klienta &
+Przed pełnym otwarciem \\
+\midrule
+Działania poincydentowe &
+11 &
+Wzmożony monitoring SOC (minimum 72~h po odtworzeniu), przekazanie raportu pośredniego ($\le 72$~h) i~końcowego DORA ($\le 1$~miesiąc), przeprowadzenie pełnej analizy RCA oraz wdrożenie wniosków \textit{Lessons Learned} (rozdział~\ref{ch:studium-przypadku}). &
+IC, CISO,\newline Compliance &
+72~h / 1~mies. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \subsection{Schematy postępowania i procedury operacyjne}\label{subsec:schematy-postepowania}
+
+Aby ułatwić zespołom SOC L1/L2 oraz Kierownikowi Incydentu szybkie podejmowanie decyzji pod presją czasu, kluczowe ścieżki decyzyjne obu playbooków zostały ujęte w~formie ustandaryzowanych schematów blokowych (rysunki~\ref{fig:playbook-phishing-ato} oraz~\ref{fig:playbook-ransomware}). Schematy te odzwierciedlają dwa fundamentalne założenia projektowe przyjęte dla „Neobanku X”:
+\begin{enumerate}
+    \item \textbf{Równoległość ścieżki technicznej i~regulacyjnej} --- punkty decyzyjne (ocena skali kampanii ATO lub stwierdzenie eksfiltracji/wpływu na zasoby \textit{Tier~1}) uruchamiają proces raportowania do KNF i~UODO natychmiast po potwierdzeniu incydentu, nie wstrzymując jednocześnie działań izolacyjnych ani akwizycji dowodów.
+    \item \textbf{Kontrolowana automatyzacja SOAR (\textit{human-in-the-loop})} --- powtarzalne czynności odczytowe i~wzbogacające (korelacja adresów IP, pobranie metadanych urządzenia, wyliczenie skrótów SHA-256) oraz blokady jednostkowych sesji klientów mogą być wyzwalane automatycznie przez platformę SOAR. Natomiast decyzje o~wysokim wpływie biznesowym --- w~szczególności przełączenie bramy API w~tryb konserwacyjny, masowa blokada kart czy aktywacja BCP --- wymagają każdorazowo świadomego zatwierdzenia przez Kierownika Incydentu (IC) lub CISO.
+\end{enumerate}
+
+\TikzFigure[0.88]{playbook_phishing_ato.tex}{Schemat postępowania operacyjnego dla Playbooka 1 (Phishing i przejęcie konta klienta --- ATO)}{fig:playbook-phishing-ato}
+
+\TikzFigure[0.88]{playbook_ransomware.tex}{Schemat postępowania operacyjnego dla Playbooka 2 (Atak typu ransomware na infrastrukturę chmurową „Neobanku X”)}{fig:playbook-ransomware}
 
 \section{Ewidencja i rejestr incydentów bezpieczeństwa}\label{sec:rejestr-incydentow}
 
