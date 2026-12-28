@@ -156,7 +156,7 @@ Powiązane regulacje & DORA \cite{dora2022} (art.~17--19), RODO \cite{rodo2016} 
 Do typowych wyzwalaczy Playbooka~2 należą:
 \begin{itemize}
     \item alerty EDR/XDR lub CWPP dotyczące masowych operacji szyfrowania plików, zmiany rozszerzeń, usuwania kopii woluminów (\textit{shadow copies}) albo pojawienia się plików z~notą okupu,
-    \item alerty CSPM/SIEM wskazujące na nietypowe operacje w~systemie zarządzania kluczami (KMS), masowe modyfikacje polityk IAM, tworzenie nieautoryzowanych kont uprzywilejowanych lub próby usunięcia migawek i~kopii zapasowych,
+    \item alerty CSPM/SIEM wskazujące na nietypowe operacje w~systemie zarządzania kluczami (KMS), masowe modyfikacje polityk IAM
     \item gwałtowny wzrost ruchu wychodzącego z~podsieci bazodanowych na nieznane adresy zewnętrzne (potencjalna eksfiltracja danych klientów/KYC) albo nagła niedostępność mikroserwisów i~bramy API.
 \end{itemize}
 
@@ -256,9 +256,9 @@ Aby ułatwić zespołom SOC L1/L2 oraz Kierownikowi Incydentu szybkie podejmowan
     \item \textbf{Kontrolowana automatyzacja SOAR (\textit{human-in-the-loop})} --- powtarzalne czynności odczytowe i~wzbogacające (korelacja adresów IP, pobranie metadanych urządzenia, wyliczenie skrótów SHA-256) oraz blokady jednostkowych sesji klientów mogą być wyzwalane automatycznie przez platformę SOAR. Natomiast decyzje o~wysokim wpływie biznesowym --- w~szczególności przełączenie bramy API w~tryb konserwacyjny, masowa blokada kart czy aktywacja BCP --- wymagają każdorazowo świadomego zatwierdzenia przez Kierownika Incydentu (IC) lub CISO.
 \end{enumerate}
 
-\TikzFigure[0.88]{playbook_phishing_ato.tex}{Schemat postępowania operacyjnego dla Playbooka 1 (Phishing i przejęcie konta klienta --- ATO)}{fig:playbook-phishing-ato}
+\TikzFigure[]{playbook_phishing_ato.tex}{Schemat postępowania operacyjnego dla Playbooka 1 (Phishing i przejęcie konta klienta --- ATO)}{fig:playbook-phishing-ato}
 
-\TikzFigure[0.88]{playbook_ransomware.tex}{Schemat postępowania operacyjnego dla Playbooka 2 (Atak typu ransomware na infrastrukturę chmurową „Neobanku X”)}{fig:playbook-ransomware}
+\TikzFigure[]{playbook_ransomware.tex}{Schemat postępowania operacyjnego dla Playbooka 2 (Atak typu ransomware na infrastrukturę chmurową „Neobanku X”)}{fig:playbook-ransomware}
 
 \section{Ewidencja i rejestr incydentów bezpieczeństwa}\label{sec:rejestr-incydentow}
 

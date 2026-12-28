@@ -1,26 +1,14 @@
 \begin{tikzpicture}[
-  node distance=7mm and 9mm,
+  node distance=5mm and 8mm,
   decision/.style={
     diamond,
-    aspect=2.4,
+    aspect=2.6,
     draw=acadBlue,
     semithick,
     fill=acadBlueFill,
     inner sep=2pt,
     align=center,
     font=\scriptsize
-  },
-  phase/.style={
-    rectangle,
-    draw=acadBlue,
-    semithick,
-    fill=acadBlueFill,
-    minimum width=1.9cm,
-    minimum height=0.75cm,
-    inner sep=4pt,
-    align=center,
-    font=\scriptsize\bfseries,
-    text=acadBlue
   },
   term/.style={
     block,
@@ -36,24 +24,24 @@
   }
 ]
   % Faza 1: Detekcja i triage
-  \node[term, text width=3.8cm] (start) {Alert FDS/SIEM lub zgłoszenie klienta (phishing / ATO)};
-  \node[block, below=of start, text width=4.0cm] (triage) {\textbf{SOC L1 + Antifraud: Triage}\\Weryfikacja logów IAM/API, geolokalizacji, \textit{device binding}, zmian limitów};
-  \node[decision, below=of triage, text width=2.4cm] (is_ato) {Potwierdzone ATO / kampania?};
-  \node[block, left=14mm of is_ato, text width=2.9cm] (fp) {Zamknięcie alertu (FP), wpis do rejestru, strojenie reguł FDS};
+  \node[term, text width=5.2cm] (start) {Alert FDS/SIEM lub zgłoszenie klienta (phishing / ATO)};
+  \node[block, below=of start, text width=5.4cm] (triage) {\textbf{SOC L1 + Antifraud: Triage}\\Weryfikacja logów IAM/API, geolokalizacji, \textit{device binding}, zmian limitów};
+  \node[decision, below=of triage, text width=2.5cm] (is_ato) {Potwierdzone ATO / kampania?};
+  \node[block, left=10mm of is_ato, text width=3.2cm] (fp) {Zamknięcie alertu (FP), wpis do rejestru, strojenie reguł FDS};
 
   % Faza 2: Ograniczanie
-  \node[crit, below=8mm of is_ato, text width=4.4cm] (contain) {\textbf{Natychmiastowe ograniczanie (SLA $\le 15$--$30$~min)}\\Unieważnienie tokenów IAM, blokada konta i~karty, wstrzymanie przelewów, blokada domen na WAF/DNS};
+  \node[crit, below=6mm of is_ato, text width=5.6cm] (contain) {\textbf{Natychmiastowe ograniczanie (SLA $\le 15$--$30$~min)}\\Unieważnienie tokenów IAM, blokada konta i~karty, wstrzymanie przelewów, blokada domen na WAF/DNS};
 
   % Równoległa ocena skali i regulacji
-  \node[decision, below=8mm of contain, text width=2.5cm] (is_mass) {Skala masowa / wyciek KYC / P1?};
-  \node[crit, right=12mm of is_mass, text width=3.6cm] (reg) {\textbf{Eskalacja P1: IC, CISO, IOD, Compliance}\\Ocena progu DORA (zgłoszenie $\le 4$~h) i~RODO (UODO $\le 72$~h), komunikat \textit{in-app}/push};
+  \node[decision, below=6mm of contain, text width=2.6cm] (is_mass) {Skala masowa / wyciek KYC / P1?};
+  \node[crit, right=10mm of is_mass, text width=3.9cm] (reg) {\textbf{Eskalacja P1: IC, CISO, IOD, Compliance}\\Ocena progu DORA (zgłoszenie $\le 4$~h) i~RODO (UODO $\le 72$~h), komunikat \textit{in-app}/push};
 
   % Faza 3: Dowody i eliminacja
-  \node[block, below=8mm of is_mass, text width=4.4cm] (forensic) {\textbf{Zabezpieczenie dowodów (SOC L2/L3)}\\Eksport logów API, SIEM, FDS, nagłówków SMS/e-mail, SHA-256 i~wpis do \textit{Chain of Custody}};
-  \node[block, below=of forensic, text width=4.4cm] (erad) {\textbf{Eliminacja i~odtwarzanie}\\Zgłoszenie domen phishingowych (\textit{takedown} / CSIRT KNF), ponowna weryfikacja KYC/SCA, odblokowanie konta};
+  \node[block, below=6mm of is_mass, text width=5.6cm] (forensic) {\textbf{Zabezpieczenie dowodów (SOC L2/L3)}\\Eksport logów API, SIEM, FDS, nagłówków SMS/e-mail, SHA-256 i~wpis do \textit{Chain of Custody}};
+  \node[block, below=of forensic, text width=5.6cm] (erad) {\textbf{Eliminacja i~odtwarzanie}\\Zgłoszenie domen phishingowych (\textit{takedown} / CSIRT KNF), ponowna weryfikacja KYC/SCA, odblokowanie konta};
 
   % Faza 4: Poincydentowe
-  \node[term, below=of erad, text width=4.4cm] (post) {\textbf{Działania poincydentowe}\\Aktualizacja reguł FDS/SIEM, raport poincydentowy, zamknięcie zgłoszenia w~ITSM};
+  \node[term, below=of erad, text width=5.6cm] (post) {\textbf{Działania poincydentowe}\\Aktualizacja reguł FDS/SIEM, raport poincydentowy, zamknięcie zgłoszenia w~ITSM};
 
   % Połączenia
   \draw[flow] (start) -- (triage);
